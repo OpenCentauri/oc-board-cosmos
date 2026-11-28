@@ -2,12 +2,19 @@
 %:
 	dh $@
 
+override_dh_auto_clean:
+	rm -rf build-linux-mcu
+
 override_dh_auto_build:
 	cd /upstream/kalico/klippy/chelper && $(CC) -shared -fPIC -O2 -o c_helper.so \
 		pyhelper.c serialqueue.c stepcompress.c steppersync.c itersolve.c \
 		trapq.c pollreactor.c msgblock.c trdispatch.c kin_cartesian.c \
 		kin_corexy.c kin_corexz.c kin_delta.c kin_deltesian.c kin_polar.c \
 		kin_rotary_delta.c kin_winch.c kin_extruder.c kin_shaper.c kin_idex.c -lm
+	cp -a /upstream/kalico build-linux-mcu
+	cp build-linux-mcu/test/configs/linuxprocess.config build-linux-mcu/.config
+	$(MAKE) -C build-linux-mcu olddefconfig
+	$(MAKE) -C build-linux-mcu
 
 override_dh_auto_install:
 	install -d debian/klipper/usr/share/klipper
@@ -17,3 +24,11 @@ override_dh_auto_install:
 	install -m 0644 /cosmos/meta-opencentauri/recipes-apps/klipper/files/canvas_filament_sensor.py debian/klipper/usr/share/klipper/klippy/extras/
 	install -d debian/klipper/usr/share/klipper/config
 	install -d debian/klipper/usr/share/klipper/docs
+	install -D -m 0755 build-linux-mcu/out/klipper.elf debian/klipper/usr/libexec/kalico-linux-mcu
+	install -D -m 0755 debian/kalico-mcu-sim debian/klipper/usr/libexec/kalico-mcu-sim
+	install -D -m 0644 debian/kalico-mcu-sim.service debian/klipper/usr/lib/systemd/system/kalico-mcu-sim.service
+	install -D -m 0644 debian/kalico-mcu-sim.cfg debian/klipper/usr/share/doc/klipper/examples/kalico-mcu-sim.cfg
+
+override_dh_installsystemd:
+	dh_installsystemd -pklipper klipper.service
+	dh_installsystemd -pklipper --no-enable --no-start --no-restart-after-upgrade --no-stop-on-upgrade kalico-mcu-sim.service

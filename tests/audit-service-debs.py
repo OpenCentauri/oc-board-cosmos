@@ -22,6 +22,16 @@ def extract(package, destination):
     subprocess.check_call(['dpkg-deb', '-x', str(deb(package)), str(destination)])
 
 
+def assert_manual_simulator(postinst):
+    for line in postinst.splitlines():
+        if 'kalico-mcu-sim.service' not in line:
+            continue
+        assert 'deb-systemd-helper enable ' not in line, line
+        assert not re.search(
+            r'deb-systemd-invoke\s+(start|restart|try-restart)\s', line,
+        ), line
+
+
 for package in ('klipper', 'moonraker', 'cosmos-config', 'addon', 'cosmos-mcu-flash'):
     listing = contents(package)
     assert '/etc/init.d/' not in listing, f'{package}: stale init script'
@@ -30,6 +40,10 @@ klipper = contents('klipper')
 assert '/etc/klipper/config/printer.cfg' not in klipper
 assert '/etc/klipper/config/klipper-readonly/' not in klipper
 assert '/lib/systemd/system/klipper.service' in klipper
+assert '/usr/lib/systemd/system/kalico-mcu-sim.service' in klipper
+assert '/usr/libexec/kalico-linux-mcu' in klipper
+assert '/usr/libexec/kalico-mcu-sim' in klipper
+assert '/usr/share/doc/klipper/examples/kalico-mcu-sim.cfg' in klipper
 assert 'canvas_rfid.py' in klipper
 assert 'canvas_filament_sensor.py' in klipper
 
@@ -61,6 +75,19 @@ with tempfile.TemporaryDirectory(prefix='oc-board-deb-audit-') as tmp:
     assert 'oc-board-config-common' in config_depends
     assert 'cosmos-klipper-config' not in config_depends
     assert 'oc-board-config-cb2' in cosmos_depends
+
+    sim_unit = (root / 'usr/lib/systemd/system/kalico-mcu-sim.service').read_text()
+    assert '[Install]' not in sim_unit
+    assert 'Before=klipper.service' in sim_unit
+    assert 'ExecStart=/usr/libexec/kalico-mcu-sim start' in sim_unit
+    sim_helper = root / 'usr/libexec/kalico-mcu-sim'
+    sim_binary = root / 'usr/libexec/kalico-linux-mcu'
+    assert sim_helper.stat().st_mode & 0o111
+    assert sim_binary.stat().st_mode & 0o111
+    klipper_control = root / 'klipper-control'
+    subprocess.check_call(['dpkg-deb', '-e', str(deb('klipper')), str(klipper_control)])
+    klipper_postinst = (klipper_control / 'postinst').read_text()
+    assert_manual_simulator(klipper_postinst)
 
     control = root / 'control'
     subprocess.check_call(['dpkg-deb', '-e', str(deb('cosmos-mcu-flash')), str(control)])

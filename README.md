@@ -65,6 +65,23 @@ removal and purge.
 On CB2, `RESET_USB` manually rebinds the USB controller. All USB devices
 disconnect briefly, including any attached storage, cameras, and MCUs.
 
+### Optional primary MCU simulator
+
+The `klipper` package includes a manually started `kalico-mcu-sim.service` and
+the example config `/usr/share/doc/klipper/examples/kalico-mcu-sim.cfg`. It is
+not enabled or started during package installation:
+
+```bash
+sudo systemctl start kalico-mcu-sim
+readlink /dev/serial/by-path/platform-xhci-hcd.0.auto-usb-0:1.1:1.0
+sudo systemctl stop kalico-mcu-sim
+```
+
+The current proof of concept validates Kalico's primary-MCU protocol handshake.
+It does not yet emulate the CC1 pinout, heater/ADC telemetry, or bed/toolhead
+MCUs. The helper refuses to replace an existing non-simulator serial link; do
+not start the service while a real MCU occupies the configured path.
+
 ## Rebuilds
 
 GitHub Actions polls `OpenCentauri/cosmos` `main` daily and also runs on `workflow_dispatch` and pushes to this repository. A publish is skipped only when both the recorded Cosmos SHA and a fingerprint of the packaging inputs are unchanged.
