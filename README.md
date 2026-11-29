@@ -67,41 +67,161 @@ disconnect briefly, including any attached storage, cameras, and MCUs.
 
 ### Optional MCU protocol simulators
 
-The `klipper` package includes four manually started protocol simulators with real
-per-MCU Kalico dictionaries. They use fixed `/dev` names and are never enabled or
-started during package installation:
+The `klipper` package includes four manually started MCU protocol simulators. They
+let Klippy/Moonraker exercise serial framing, firmware identification, real per-MCU
+Kalico command dictionaries, configuration, reconnects, and deterministic ADC test
+telemetry without MCUs attached.
+
+They **do not emulate physical hardware**: no heaters, motion, TMC registers, SPI
+sensors, load cells, or Canvas filament/RFID behavior. Unsupported commands that
+require a response fail explicitly. Keep real heaters and motion disabled; reaching
+`ready` proves protocol/configuration compatibility, not a safe or printable machine.
+
+The fixed endpoints and firmware identities are:
 
 - `/dev/sim-main`: OpenCentauri main board (STM32H723)
 - `/dev/sim-hotend`: hotend board (STM32F401)
 - `/dev/sim-bed`: bed board (STM32F401 UART)
 - `/dev/sim-canvas`: Canvas board (STM32F401)
 
-Start the main simulator with the legacy unit or the template; use the template
-for the other boards:
+The services are static/manual-only. Installing or upgrading `klipper` never starts
+them, and they do not start at boot.
+
+#### Start three or four simulators
+
+For main + hotend + bed:
 
 ```bash
-sudo systemctl start kalico-mcu-sim@main
-sudo systemctl start kalico-mcu-sim@hotend
-sudo systemctl start kalico-mcu-sim@bed
-sudo systemctl start kalico-mcu-sim@canvas
-readlink /dev/sim-main
-sudo journalctl -u kalico-mcu-sim@main -n 10
+sudo systemctl start kalico-mcu-sim@main kalico-mcu-sim@hotend kalico-mcu-sim@bed
 ```
 
-Each journal entry prints the matching `[mcu]` override to merge into
-`/etc/klipper/config/printer.cfg`. The example configs are
-`/usr/share/doc/klipper/examples/kalico-mcu-sim.cfg` and
-`/usr/share/doc/klipper/examples/kalico-mcu-sim-all.cfg`. They use
-`restart_method: command`, so Klippy restarts leave the simulator daemons running
-and `FIRMWARE_RESTART` resets/reconnects the simulated MCUs without replacing
-their PTYs.
+Add Canvas for the four-MCU setup:
 
-The simulators validate the Kalico protocol, real MCU dictionaries, configuration
-lifecycle, and deterministic test telemetry. They do not provide physical heater,
-TMC, SPI, load-cell, or motion hardware emulation. Unsupported response-producing
-commands are reported explicitly rather than treated as working hardware. Stop
-simulators with `sudo systemctl stop kalico-mcu-sim@<board>`; the helper refuses to
-replace a real device or non-PTY link.
+```bash
+sudo systemctl start kalico-mcu-sim@canvas
+```
+
+Verify that each service created its private PTY link:
+
+```bash
+for board in main hotend bed canvas; do
+  printf '%-7s ' "$board"
+  readlink "/dev/sim-$board" || true
+done
+```
+
+Omit `canvas` from that loop for a three-MCU setup. Targets such as `/dev/pts/3`
+are expected. The helper refuses to replace a real serial device or a non-simulator
+symlink.
+
+Each unit's startup journal also prints its matching `printer.cfg` override:
+
+```bash
+sudo journalctl -u kalico-mcu-sim@main -n 12 --no-pager
+```
+
+#### Configure Klippy
+
+Edit `/etc/klipper/config/printer.cfg`. Update the existing MCU sections instead of
+adding duplicate section names, and retain any other options already in those
+sections. For three MCUs, omit the Canvas section.
+
+```ini
+[mcu]
+serial: /dev/sim-main
+restart_method: command
+
+[mcu hotend]
+serial: /dev/sim-hotend
+restart_method: command
+is_non_critical: true
+
+[mcu bed]
+serial: /dev/sim-bed
+restart_method: command
+baud: 250000
+is_non_critical: true
+
+# Optional fourth MCU; omit this section for main + hotend + bed only.
+[mcu canvas]
+serial: /dev/sim-canvas
+restart_method: command
+is_non_critical: true
+```
+
+`restart_method: command` is required for simulated firmware restart support.
+Secondary MCUs are marked non-critical so Klippy can still start when an optional
+simulator is absent; check the logs below to confirm every requested MCU actually
+connected. The bed baud rate matches the real bed-board configuration.
+
+The packaged standalone examples are also available for inspection:
+
+```bash
+cat /usr/share/doc/klipper/examples/kalico-mcu-sim.cfg
+cat /usr/share/doc/klipper/examples/kalico-mcu-sim-all.cfg
+```
+
+The first is a minimal primary-MCU test. The second is a complete four-MCU test
+configuration using `kinematics: none`; it is an example, not a replacement for a
+production printer configuration.
+
+#### Start Klippy and verify readiness
+
+Start or restart Klippy after the simulator services are running and the config has
+been updated:
+
+```bash
+sudo systemctl restart klipper
+sudo systemctl start moonraker
+curl -fsS http://127.0.0.1/server/info | python3 -m json.tool
+```
+
+Wait until the JSON contains both:
+
+```text
+"klippy_connected": true
+"klippy_state": "ready"
+```
+
+Because secondary MCUs are non-critical, also confirm that Klippy configured all
+requested boards:
+
+```bash
+sudo grep -E "Loaded MCU|Configured MCU" /board-resource/klippy.log | tail -n 20
+```
+
+For four MCUs, the log must include `mcu`, `hotend`, `bed`, and `canvas`. If it does
+not become ready, inspect the errors with:
+
+```bash
+sudo tail -n 100 /board-resource/klippy.log
+sudo journalctl -u klipper -n 100 --no-pager
+```
+
+Klippy service restarts leave the simulator processes and PTYs running. A
+`FIRMWARE_RESTART` resets each simulated MCU's configuration, reconnects using its
+real dictionary, and returns to ready without restarting the simulator daemons:
+
+```bash
+curl -fsS -X POST \
+  -H 'Content-Type: application/json' \
+  -d '{}' \
+  http://127.0.0.1/printer/firmware_restart
+```
+
+#### Stop and restore real hardware
+
+Before returning to physical MCUs, restore their original `serial:` values in
+`printer.cfg`. Then stop the simulators and restart Klippy:
+
+```bash
+sudo systemctl stop kalico-mcu-sim@main kalico-mcu-sim@hotend \
+  kalico-mcu-sim@bed kalico-mcu-sim@canvas
+sudo systemctl restart klipper
+```
+
+Stopping a unit removes only its `/dev/pts/*` simulator link. Do not leave Klippy
+pointing at `/dev/sim-*` after stopping the corresponding service.
 
 ## Rebuilds
 
