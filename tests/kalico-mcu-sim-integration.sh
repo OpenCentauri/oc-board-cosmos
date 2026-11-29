@@ -12,7 +12,7 @@ wait_for_sim_link() {
     return 1
 }
 wait_ready() {
-    python3 - "${1:-}" <<'PY'
+    python3 - "${1:-}" "${2:-}" <<'PY'
 import json
 import subprocess
 import sys
@@ -20,6 +20,7 @@ import time
 import urllib.request
 
 old_pid = sys.argv[1]
+same_pid = sys.argv[2] == 'same'
 for _ in range(120):
     try:
         with urllib.request.urlopen('http://127.0.0.1/server/info', timeout=1) as response:
@@ -27,9 +28,10 @@ for _ in range(120):
         pid = subprocess.check_output([
             'systemctl', 'show', '-p', 'MainPID', '--value', 'klipper.service',
         ], text=True).strip()
-        fresh_pid = not old_pid or (pid != '0' and pid != old_pid)
+        pid_valid = not old_pid or (pid != '0' and (
+            pid == old_pid if same_pid else pid != old_pid))
         if (result.get('klippy_connected') and result.get('klippy_state') == 'ready'
-                and fresh_pid):
+                and pid_valid):
             print(f'Moonraker: klippy_connected=True, klippy_state=ready, klippy_pid={pid}')
             break
     except (OSError, KeyError, json.JSONDecodeError, subprocess.CalledProcessError):
@@ -103,6 +105,7 @@ wait_ready "$old_klippy_pid"
 check_sim_pids
 printf 'Klippy restart preserved all four simulator processes: OK\n'
 
+firmware_pid=$(systemctl show -p MainPID --value klipper.service)
 python3 - <<'PY'
 import urllib.request
 
@@ -112,7 +115,7 @@ request = urllib.request.Request(
 with urllib.request.urlopen(request, timeout=10) as response:
     print(f'FIRMWARE_RESTART API: HTTP {response.status}')
 PY
-wait_ready
 wait_reconfigured
+wait_ready "$firmware_pid" same
 check_sim_pids
 printf 'FIRMWARE_RESTART reset/reconfigured all four simulators: OK\n'
