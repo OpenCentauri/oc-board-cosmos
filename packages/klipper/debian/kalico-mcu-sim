@@ -33,7 +33,6 @@ check_stale_sim_link() {
 
 case "${1:-start}" in
     start)
-        check_stale_sim_link
         test -f "$dictionary" || {
             printf 'Missing simulator dictionary: %s\n' "$dictionary" >&2
             exit 1
@@ -44,15 +43,19 @@ case "${1:-start}" in
             printf '%s simulator is already running\n' "$board" >&2
             exit 1
         }
+        check_stale_sim_link
         printf '%s\n' \
             "Kalico $board MCU simulator is starting." \
             'To use it, merge this override into /etc/klipper/config/printer.cfg:' \
-            '' "$section" "serial: $path" '' \
+            '' "$section" "serial: $path" 'restart_method: command' '' \
             'Apply with: sudo systemctl restart klipper' \
             'Protocol/configuration simulation only; no physical hardware is implied.'
         exec "$binary" --board "$board" --dictionary "$dictionary" --path "$path"
         ;;
     stop)
+        install -d -m 0755 "$lock_dir"
+        exec 9>"$lock_dir/kalico-mcu-sim-$board.lock"
+        flock -n 9 || exit 0
         check_stale_sim_link
         ;;
     *)

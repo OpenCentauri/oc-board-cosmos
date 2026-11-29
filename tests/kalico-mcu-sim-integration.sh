@@ -11,6 +11,46 @@ wait_for_sim_link() {
     done
     return 1
 }
+wait_ready() {
+    python3 - "${1:-}" <<'PY'
+import json
+import subprocess
+import sys
+import time
+import urllib.request
+
+old_pid = sys.argv[1]
+for _ in range(120):
+    try:
+        with urllib.request.urlopen('http://127.0.0.1/server/info', timeout=1) as response:
+            result = json.load(response)['result']
+        pid = subprocess.check_output([
+            'systemctl', 'show', '-p', 'MainPID', '--value', 'klipper.service',
+        ], text=True).strip()
+        fresh_pid = not old_pid or (pid != '0' and pid != old_pid)
+        if (result.get('klippy_connected') and result.get('klippy_state') == 'ready'
+                and fresh_pid):
+            print(f'Moonraker: klippy_connected=True, klippy_state=ready, klippy_pid={pid}')
+            break
+    except (OSError, KeyError, json.JSONDecodeError, subprocess.CalledProcessError):
+        pass
+    time.sleep(0.5)
+else:
+    raise SystemExit('Klippy/Moonraker did not become ready')
+PY
+}
+wait_reconfigured() {
+    for _ in $(seq 1 120); do
+        complete=1
+        for name in mcu hotend bed canvas; do
+            count=$(grep -c "Configured MCU '$name'" "$log" || true)
+            test "$count" -ge 3 || complete=0
+        done
+        test "$complete" -eq 1 && return 0
+        sleep 0.5
+    done
+    return 1
+}
 cleanup() {
     systemctl stop moonraker.service klipper.service 2>/dev/null || true
     for board in "${boards[@]}"; do
@@ -20,6 +60,12 @@ cleanup() {
     rm -f "$dropin"
     rmdir "$(dirname "$dropin")" 2>/dev/null || true
     systemctl daemon-reload
+}
+check_sim_pids() {
+    for board in "${boards[@]}"; do
+        systemctl is-active --quiet "kalico-mcu-sim@${board}.service"
+        test "$(systemctl show -p MainPID --value "kalico-mcu-sim@${board}.service")" = "${sim_pids[$board]}"
+    done
 }
 trap cleanup EXIT
 
@@ -39,27 +85,34 @@ for board in "${boards[@]}"; do
 done
 systemctl restart klipper.service
 systemctl restart moonraker.service
+wait_ready
+for name in mcu hotend bed canvas; do
+    grep -q "Loaded MCU '$name'" "$log"
+    grep -q "Configured MCU '$name'" "$log"
+done
+
+declare -A sim_pids=()
+for board in "${boards[@]}"; do
+    sim_pids[$board]=$(systemctl show -p MainPID --value "kalico-mcu-sim@${board}.service")
+    test "${sim_pids[$board]}" -gt 0
+done
+
+old_klippy_pid=$(systemctl show -p MainPID --value klipper.service)
+systemctl restart klipper.service
+wait_ready "$old_klippy_pid"
+check_sim_pids
+printf 'Klippy restart preserved all four simulator processes: OK\n'
+
 python3 - <<'PY'
-import json
-import time
 import urllib.request
 
-for _ in range(120):
-    try:
-        with urllib.request.urlopen('http://127.0.0.1/server/info', timeout=1) as response:
-            result = json.load(response)['result']
-        if result.get('klippy_connected') and result.get('klippy_state') == 'ready':
-            print('Moonraker: klippy_connected=True, klippy_state=ready')
-            break
-    except (OSError, KeyError, json.JSONDecodeError):
-        pass
-    time.sleep(0.5)
-else:
-    raise SystemExit('Klippy/Moonraker did not become ready')
+request = urllib.request.Request(
+    'http://127.0.0.1/printer/firmware_restart',
+    data=b'{}', headers={'Content-Type': 'application/json'}, method='POST')
+with urllib.request.urlopen(request, timeout=10) as response:
+    print(f'FIRMWARE_RESTART API: HTTP {response.status}')
 PY
-grep -q "Loaded MCU 'mcu'" "$log"
-grep -q "Configured MCU 'mcu'" "$log"
-grep -q "Loaded MCU 'hotend'" "$log"
-grep -q "Loaded MCU 'bed'" "$log"
-grep -q "Loaded MCU 'canvas'" "$log"
-printf 'All four simulator/Klippy integration checks: OK\n'
+wait_ready
+wait_reconfigured
+check_sim_pids
+printf 'FIRMWARE_RESTART reset/reconfigured all four simulators: OK\n'

@@ -104,7 +104,9 @@ with tempfile.TemporaryDirectory(prefix='oc-board-deb-audit-') as tmp:
     assert '/dev/sim-%i' in template_unit
     sim_config = (root / 'usr/share/doc/klipper/examples/kalico-mcu-sim.cfg').read_text()
     assert f'serial: {sim_path}' in sim_config
+    assert 'restart_method: command' in sim_config
     all_config = (root / 'usr/share/doc/klipper/examples/kalico-mcu-sim-all.cfg').read_text()
+    assert all_config.count('restart_method: command') == 4
     for board in ('main', 'hotend', 'bed', 'canvas'):
         assert f'/dev/sim-{board}' in all_config
     sim_helper = root / 'usr/libexec/kalico-mcu-sim'

@@ -60,6 +60,7 @@ class McuSimulatorTests(unittest.TestCase):
         self.assertIn('/etc/klipper/config/printer.cfg', result.stdout)
         self.assertIn('[mcu]', result.stdout)
         self.assertIn(f'serial: {self.serial}', result.stdout)
+        self.assertIn('restart_method: command', result.stdout)
         self.assertIn('systemctl restart klipper', result.stdout)
         self.assertFalse(os.path.lexists(self.serial))
 
@@ -98,7 +99,12 @@ class McuSimulatorTests(unittest.TestCase):
         self.assertFalse(os.path.lexists(self.serial))
 
     def test_duplicate_board_start_is_rejected(self):
-        self.binary.write_text('#!/bin/sh\nprintf started > "$CALL_LOG"\nsleep 5\n')
+        self.binary.write_text(
+            '#!/bin/sh\n'
+            'ln -s /dev/pts/42 "$KALICO_MCU_SIM_SERIAL"\n'
+            'printf started > "$CALL_LOG"\n'
+            'exec sleep 5\n',
+        )
         self.binary.chmod(0o755)
         env = os.environ.copy()
         env.update({
@@ -116,12 +122,20 @@ class McuSimulatorTests(unittest.TestCase):
                 if self.calls.exists():
                     break
                 time.sleep(0.02)
+            self.assertEqual(os.readlink(self.serial), '/dev/pts/42')
             second = self.run_helper('start')
             self.assertNotEqual(second.returncode, 0)
             self.assertIn('already running', second.stderr)
+            self.assertEqual(os.readlink(self.serial), '/dev/pts/42')
+            stopped = self.run_helper('stop')
+            self.assertEqual(stopped.returncode, 0, stopped.stderr)
+            self.assertEqual(os.readlink(self.serial), '/dev/pts/42')
         finally:
             first.terminate()
             first.wait(timeout=3)
+        stopped = self.run_helper('stop')
+        self.assertEqual(stopped.returncode, 0, stopped.stderr)
+        self.assertFalse(os.path.lexists(self.serial))
 
     def test_service_is_manual_and_example_configs_use_fixed_names(self):
         for unit in (UNIT.read_text(), TEMPLATE_UNIT.read_text()):
@@ -142,6 +156,8 @@ class McuSimulatorTests(unittest.TestCase):
         all_example = ALL_EXAMPLE.read_text()
         for board in BOARDS:
             self.assertIn(f'/dev/sim-{board}', all_example)
+        self.assertEqual(all_example.count('restart_method: command'), 4)
+        self.assertIn('restart_method: command', EXAMPLE.read_text())
         for example in (EXAMPLE.read_text(), all_example):
             self.assertIn('kinematics: none', example)
             self.assertNotIn('max_z_velocity', example)

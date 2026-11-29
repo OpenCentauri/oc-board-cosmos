@@ -44,6 +44,93 @@ class DaemonTests(unittest.TestCase):
             time.sleep(0.02)
         self.fail(f'no simulator link appeared: {path}')
 
+    def read_messages(self, fd, parser, timeout=3):
+        data = bytearray()
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            ready, _, _ = select.select([fd], [], [], max(0, deadline - time.monotonic()))
+            if not ready:
+                break
+            data.extend(os.read(fd, 65536))
+            messages = []
+            while data:
+                length = parser.check_packet(data)
+                if length <= 0:
+                    break
+                packet = bytes(data[:length])
+                del data[:length]
+                if length > 5:
+                    messages.append(parser.parse(packet))
+            if messages:
+                return messages
+        self.fail('no complete non-ACK response from daemon')
+
+    def test_reopen_with_active_adc(self):
+        dict_dir = self.dict_dir
+        assert dict_dir is not None
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / 'sim-bed'
+            process = subprocess.Popen([
+                sys.executable, str(DAEMON), '--board', 'bed',
+                '--dictionary', str(Path(dict_dir) / 'bed.dict'),
+                '--path', str(path),
+            ], env=os.environ.copy(), stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE, text=True)
+            fd = None
+            try:
+                self.wait_for_link(process, path)
+                local = self.protocol.McuProtocol(Path(dict_dir) / 'bed.dict')
+                fd = os.open(path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+                assert fd is not None
+                command = local.parser.create_command('get_clock')
+                os.write(fd, self.protocol.encode_frame(local.parser, 0x10, command))
+                messages = self.read_messages(fd, local.parser)
+                clock = next(item['clock'] for item in messages
+                             if item['#name'] == 'clock')
+                payload = local.parser.create_command(
+                    'config_analog_in oid=3 pin=PA0')
+                payload += local.parser.create_command(
+                    f'query_analog_in oid=3 clock={(clock + 1000) & 0xFFFFFFFF}'
+                    ' sample_ticks=1 sample_count=1 rest_ticks=8400000'
+                    ' min_value=0 max_value=65535 range_check_count=0')
+                os.write(fd, self.protocol.encode_frame(local.parser, 0x11, payload))
+                for _ in range(4):
+                    messages = self.read_messages(fd, local.parser)
+                    if any(item['#name'] == 'analog_in_state' for item in messages):
+                        break
+                else:
+                    self.fail('ADC did not produce telemetry')
+                command = local.parser.create_command('reset')
+                os.write(fd, self.protocol.encode_frame(local.parser, 0x12, command))
+                messages = self.read_messages(fd, local.parser)
+                self.assertTrue(any(item['#name'] == 'starting' for item in messages))
+                os.close(fd)
+                fd = None
+                fd = os.open(path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+                assert fd is not None
+                command = local.parser.create_command('identify offset=0 count=40')
+                os.write(fd, self.protocol.encode_frame(local.parser, 0x10, command))
+                messages = self.read_messages(fd, local.parser)
+                self.assertTrue(any(item['#name'] == 'identify_response'
+                                    for item in messages))
+                self.assertIsNone(process.poll())
+            finally:
+                if fd is not None:
+                    os.close(fd)
+                if process.poll() is None:
+                    process.send_signal(signal.SIGTERM)
+                try:
+                    process.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+                    self.fail('daemon did not stop on SIGTERM')
+                assert process.stdout is not None
+                assert process.stderr is not None
+                process.stdout.close()
+                process.stderr.close()
+            self.assertFalse(os.path.lexists(path))
+
     def test_each_dictionary_runs_a_real_pty_daemon(self):
         for board in BOARDS:
             with self.subTest(board=board), tempfile.TemporaryDirectory() as temporary:

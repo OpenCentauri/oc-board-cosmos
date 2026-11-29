@@ -123,17 +123,76 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(sim.oid_count, 2)
         self.assertEqual(sim.config_crc, 99)
 
-    def test_adc_telemetry_is_deterministic_and_bounded(self):
+    def test_reset_restarts_sequence_and_emits_starting(self):
         module = load_protocol()
-        now = [100.0]
+        sim = module.McuProtocol(self.dictionary_path('main'))
+        self.send_command(sim, 'allocate_oids count=1')
+        self.send_command(sim, 'finalize_config crc=99')
+        response = self.send_command(sim, 'reset')
+        messages = self.decode_frames(sim, response)
+        self.assertEqual(messages[0]['#name'], 'starting')
+        self.assertEqual(sim.next_sequence, sim.mp.MESSAGE_DEST)
+        self.assertFalse(sim.configured)
+        self.assertEqual(sim.adc, {})
+        response = self.send_command(sim, 'identify offset=0 count=40')
+        messages = self.decode_frames(sim, response)
+        self.assertEqual(messages[0]['#name'], 'identify_response')
+
+    def send_command(self, sim, command):
+        module = load_protocol()
+        payload = sim.parser.create_command(command)
+        return sim.feed(module.encode_frame(sim.parser, sim.next_sequence, payload))
+
+    def test_adc_uses_wire_query_scheduling_and_accumulates_samples(self):
+        module = load_protocol()
+        now = [1.0]
         sim = module.McuProtocol(self.dictionary_path('bed'), clock=lambda: now[0])
-        sim.handle_command({'#name': 'config_analog_in', 'oid': 3, 'report_time': 1})
+        self.send_command(sim, 'config_analog_in oid=3 pin=PA0')
+        query_clock = sim.ticks() + 84
+        self.send_command(
+            sim,
+            f'query_analog_in oid=3 clock={query_clock} sample_ticks=1'
+            ' sample_count=2 rest_ticks=168 min_value=0 max_value=65535'
+            ' range_check_count=0',
+        )
+        self.assertEqual(sim.telemetry(), b'')
+        now[0] += 84 / sim.clock_freq
         first = self.decode_frames(sim, sim.telemetry())
-        now[0] += 1.0
+        self.assertEqual(first[0]['#name'], 'analog_in_state')
+        self.assertEqual(first[0]['value'], 4096)
+        self.assertEqual(first[0]['next_clock'], query_clock + 168)
+        self.assertEqual(sim.telemetry(), b'')
+        now[0] += 168 / sim.clock_freq
         second = self.decode_frames(sim, sim.telemetry())
-        self.assertEqual(first[0]['value'], 2048)
-        self.assertEqual(second[0]['value'], 2048)
-        self.assertGreater(second[0]['next_clock'], first[0]['next_clock'])
+        self.assertEqual(second[0]['next_clock'], query_clock + 336)
+        self.assertEqual(second[0]['value'], 4096)
+
+    def test_adc_schedule_survives_clock_wrap(self):
+        module = load_protocol()
+        frequency = 84000000
+        absolute_now = [2**32 - 8]
+        sim = module.McuProtocol(
+            self.dictionary_path('bed'),
+            clock=lambda: absolute_now[0] / frequency,
+        )
+        current = sim.ticks()
+        query_clock = (current + 4) & 0xFFFFFFFF
+        self.send_command(sim, 'config_analog_in oid=3 pin=PA0')
+        self.send_command(
+            sim,
+            f'query_analog_in oid=3 clock={query_clock} sample_ticks=1'
+            ' sample_count=1 rest_ticks=8 min_value=0 max_value=65535'
+            ' range_check_count=0',
+        )
+        self.assertEqual(sim.telemetry(), b'')
+        absolute_now[0] += 8
+        first = self.decode_frames(sim, sim.telemetry())
+        self.assertEqual(first[0]['next_clock'], (query_clock + 8) & 0xFFFFFFFF)
+        absolute_now[0] += 3
+        self.assertEqual(sim.telemetry(), b'')
+        absolute_now[0] += 1
+        second = self.decode_frames(sim, sim.telemetry())
+        self.assertEqual(second[0]['next_clock'], (query_clock + 16) & 0xFFFFFFFF)
 
     def test_unknown_response_command_is_not_silently_accepted(self):
         module = load_protocol()

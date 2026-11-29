@@ -16,6 +16,10 @@ def encode_frame(parser, sequence, payload):
     return bytes(block[:-2] + block[-2] + block[-1:])
 
 
+def clock_due(now, target):
+    return ((now - target) & 0xFFFFFFFF) < 0x80000000
+
+
 def load_msgproto():
     path = Path(os.environ.get(
         'KALICO_MSGPROTO', '/usr/share/klipper/klippy/msgproto.py'))
@@ -99,13 +103,17 @@ class McuProtocol:
             self.configured = True
             self.move_count = 1024
             return []
-        if name == 'config_reset':
+        if name in ('reset', 'config_reset'):
             self.configured = False
             self.config_crc = 0
             self.move_count = 0
             self.oid_count = 0
             self.shutdown = False
             self.adc.clear()
+            if name == 'reset':
+                self.next_sequence = self.mp.MESSAGE_DEST
+                self.rx.clear()
+                return [self.response('starting')]
             return []
         if name == 'clear_shutdown':
             self.shutdown = False
@@ -116,11 +124,24 @@ class McuProtocol:
         if name == 'config_analog_in':
             self.adc[params['oid']] = {
                 'oid': params['oid'],
-                'period': max(1, int(params.get(
-                    'report_time', self.clock_freq // 10))),
-                'next': self.ticks(),
-                'value': 2048,
+                'period': 0,
+                'next': None,
+                'sample_count': 0,
+                'value': 0,
             }
+            return []
+        if name == 'query_analog_in':
+            state = self.adc.get(params['oid'])
+            if state is None:
+                raise UnsupportedCommand(
+                    f"query_analog_in for unknown oid {params['oid']}")
+            count = params['sample_count']
+            state.update({
+                'period': params['rest_ticks'] & 0xFFFFFFFF,
+                'next': params['clock'] & 0xFFFFFFFF if count else None,
+                'sample_count': count,
+                'value': (2048 * count) & 0xFFFF,
+            })
             return []
         # Configuration acceptance is not a peripheral simulation claim.
         if name.startswith('config_'):
@@ -176,10 +197,13 @@ class McuProtocol:
         now = self.ticks()
         output = []
         for state in self.adc.values():
-            if now < state['next']:
+            next_clock = state['next']
+            if (next_clock is None or not state['sample_count']
+                    or not clock_due(now, next_clock)):
                 continue
-            state['next'] = now + state['period']
+            next_clock = (next_clock + state['period']) & 0xFFFFFFFF
+            state['next'] = next_clock
             output.append(self.response(
                 'analog_in_state', oid=state['oid'],
-                next_clock=state['next'], value=state['value']))
+                next_clock=next_clock, value=state['value']))
         return b''.join(output)

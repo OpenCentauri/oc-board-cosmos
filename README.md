@@ -91,7 +91,10 @@ sudo journalctl -u kalico-mcu-sim@main -n 10
 Each journal entry prints the matching `[mcu]` override to merge into
 `/etc/klipper/config/printer.cfg`. The example configs are
 `/usr/share/doc/klipper/examples/kalico-mcu-sim.cfg` and
-`/usr/share/doc/klipper/examples/kalico-mcu-sim-all.cfg`.
+`/usr/share/doc/klipper/examples/kalico-mcu-sim-all.cfg`. They use
+`restart_method: command`, so Klippy restarts leave the simulator daemons running
+and `FIRMWARE_RESTART` resets/reconnects the simulated MCUs without replacing
+their PTYs.
 
 The simulators validate the Kalico protocol, real MCU dictionaries, configuration
 lifecycle, and deterministic test telemetry. They do not provide physical heater,
