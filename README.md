@@ -62,6 +62,27 @@ package creates `/etc/klipper/config/printer.cfg` from its template with `ucf`;
 local changes default to being retained on upgrade, and the file survives package
 removal and purge.
 
+The `cosmos.conf` file controls the supported native settings: `ui.web_ui`
+(default `fluidd`), `extras.elegoo_canvas`, camera resolution/FPS, and the Cosmos
+Klipper macro settings. Canvas enablement includes its MCU, AFC, toolhead, lane,
+and sensor configuration; disabling it removes that include. COSMOS SWUpdate,
+screen selection/brightness, and `enclosed` are intentionally not exposed because
+this APT-based host does not implement them.
+
+Reboot to apply all changes, or restart only the affected service:
+
+```bash
+# Klipper macro settings and Canvas include changes:
+sudo systemctl restart klipper
+# Fluidd/Mainsail selection:
+sudo systemctl restart moonraker
+# Camera resolution/FPS:
+sudo systemctl restart ustreamer
+```
+
+`FIRMWARE_RESTART` does not rerun the `cosmos.conf` generator; use the Klipper
+service restart above for those changes.
+
 On CB2, `RESET_USB` manually rebinds the USB controller. All USB devices
 disconnect briefly, including any attached storage, cameras, and MCUs.
 

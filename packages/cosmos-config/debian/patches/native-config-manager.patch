@@ -1,0 +1,32 @@
+--- a/config_manager.py
++++ b/config_manager.py
+@@ -152,6 +152,21 @@
+         default_config[section].update(options)
+     return default_config
+
++def drop_unsupported_options(config : dict, supported : dict):
++    for section in list(config):
++        if section not in supported:
++            print(f"Warning: Unsupported section '{section}' removed for this host.", file=sys.stderr)
++            del config[section]
++            continue
++        for option in list(config[section]):
++            if option not in supported[section]:
++                print(
++                    f"Warning: Unsupported option '{option}' in section '{section}' removed for this host.",
++                    file=sys.stderr,
++                )
++                del config[section][option]
++
++
+ def main(section : str, option : str, value : str|None = None):
+     machine_config = load_config(MACHINE_CONFIG_PATH)
+     machine_comments = load_config_comments(MACHINE_CONFIG_PATH)
+@@ -161,6 +176,7 @@
+         if section not in user_config:
+             user_config[section] = {}
+         user_config[section][option] = value
++    drop_unsupported_options(user_config, machine_config)
+     normalize_boolean_values(user_config)
+     validate_config(user_config)
+     merged_config = merge_configs(machine_config, user_config)

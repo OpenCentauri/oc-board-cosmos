@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+
+resolution=$(/usr/bin/config-manager camera resolution)
+fps=$(/usr/bin/config-manager camera fps)
+
+exec /usr/bin/ustreamer -d /dev/video0 -r "$resolution" -c HW -m MJPEG \
+    -b 1 -w 1 -f "$fps" -l --host=0.0.0.0 '--allow-origin=*'

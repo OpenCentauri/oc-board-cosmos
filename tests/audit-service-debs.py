@@ -54,8 +54,10 @@ for board in ('main', 'hotend', 'bed', 'canvas'):
 assert 'canvas_rfid.py' in klipper
 assert 'canvas_filament_sensor.py' in klipper
 
+ustreamer = contents('ustreamer')
+assert '/usr/bin/cosmos-ustreamer' in ustreamer
 ustreamer_units = [
-    line for line in contents('ustreamer').splitlines()
+    line for line in ustreamer.splitlines()
     if line.endswith('/ustreamer.service')
 ]
 assert len(ustreamer_units) == 1, ustreamer_units
@@ -73,7 +75,7 @@ assert not re.search(r'/etc/klipper/config/.+\.cfg$', config, re.M)
 
 with tempfile.TemporaryDirectory(prefix='oc-board-deb-audit-') as tmp:
     root = Path(tmp)
-    for package in ('klipper', 'moonraker', 'cosmos-config', 'addon', 'cosmos-mcu-flash'):
+    for package in ('klipper', 'moonraker', 'cosmos-config', 'addon', 'cosmos-mcu-flash', 'ustreamer'):
         extract(package, root)
 
     readonly = (root / 'etc/klipper/config/moonraker-readonly/moonraker.conf').read_text()
@@ -81,6 +83,25 @@ with tempfile.TemporaryDirectory(prefix='oc-board-deb-audit-') as tmp:
     assert 'web_client: /etc/webui' in readonly
     defaults = (root / 'usr/share/config-manager/default-machine.conf').read_text()
     assert 'web_ui = fluidd' in defaults
+    assert '[update]' not in defaults
+    assert 'screen_ui' not in defaults
+    assert 'screen_brightness' not in defaults
+    assert 'enclosed' not in defaults
+    assert 'sudo systemctl restart klipper' in defaults
+    manager = (root / 'usr/bin/config-manager').read_text()
+    assert 'drop_unsupported_options(user_config, machine_config)' in manager
+    builder = (root / 'usr/bin/build-klipper-var-config').read_text()
+    assert 'swupdate' not in builder
+    assert '@MACHINE@' not in builder
+    assert 'enclosed' not in builder
+    assert 'sudo systemctl restart klipper' in builder
+    camera_unit = (root / 'usr/lib/systemd/system/ustreamer.service').read_text()
+    assert 'ExecStart=/usr/bin/cosmos-ustreamer' in camera_unit
+    camera_wrapper = (root / 'usr/bin/cosmos-ustreamer').read_text()
+    assert 'config-manager camera resolution' in camera_wrapper
+    assert 'config-manager camera fps' in camera_wrapper
+    camera_depends = subprocess.check_output(['dpkg-deb', '-f', str(deb('ustreamer')), 'Depends'], text=True)
+    assert 'cosmos-config' in camera_depends
     addons = (root / 'usr/bin/addons').read_text()
     assert '"systemctl", "restart", f"{service}.service"' in addons
     assert 'INIT_DIR' not in addons

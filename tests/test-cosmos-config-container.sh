@@ -3,19 +3,89 @@ set -euo pipefail
 
 config_deb=$(find /src/out -maxdepth 1 -name 'cosmos-config_*.deb' -print -quit)
 addon_deb=$(find /src/out -maxdepth 1 -name 'addon_*.deb' -print -quit)
+ustreamer_deb=$(find /src/out -maxdepth 1 -name 'ustreamer_*.deb' -print -quit)
 test -n "$config_deb"
 test -n "$addon_deb"
+test -n "$ustreamer_deb"
 dpkg -x "$config_deb" /
 dpkg -x "$addon_deb" /
+dpkg -x "$ustreamer_deb" /
 
 mkdir -p /etc/klipper/config/klipper-readonly
 mkdir -p /etc/klipper/config/extras-readonly
 printf '[include klipper-readonly/*.cfg]\n' > /etc/klipper/config/printer.cfg
 before=$(sha256sum /etc/klipper/config/printer.cfg)
+mkdir -p /etc/klipper/config/moonraker-readonly
+cat > /etc/klipper/config/moonraker-readonly/zupdate.conf <<'EOF'
+[update_manager cosmos]
+type: swupdate
+asset_name: cosmos-@MACHINE@.swu
+EOF
 
 /usr/bin/cosmos-klipper-prestart
 test -d /etc/klipper/config/moonraker-readonly
 test "$(readlink /etc/klipper/gcodes)" = /user-resource/gcodes
+python3 - <<'PY'
+from configparser import ConfigParser
+from pathlib import Path
+config_text = Path('/etc/klipper/config/cosmos.conf').read_text()
+config = ConfigParser()
+config.read_string(config_text)
+assert config.sections() == ['ui', 'extras', 'camera', 'klipper']
+assert dict(config['ui']) == {'web_ui': 'fluidd'}
+assert dict(config['extras']) == {'elegoo_canvas': 'False'}
+assert dict(config['camera']) == {'resolution': '864x480', 'fps': '10'}
+assert sum(len(options) for options in config.values()) == 17
+assert 'sudo systemctl restart klipper' in config_text
+assert 'sudo systemctl restart moonraker' in config_text
+assert 'sudo systemctl restart ustreamer' in config_text
+vars_text = Path('/etc/klipper/config/klipper-readonly/_vars.cfg').read_text()
+assert 'sudo systemctl restart klipper' in vars_text
+generated = ConfigParser()
+generated.read_string(vars_text)
+for option, value in config['klipper'].items():
+    assert generated['gcode_macro _COSMOS_SETTINGS']['variable_' + option] == value
+update = Path('/etc/klipper/config/moonraker-readonly/zupdate.conf').read_text()
+assert '[update_manager' not in update
+assert 'swupdate' not in update
+assert '@MACHINE@' not in update
+PY
+
+# Simulate an upgrade with unsupported legacy settings and one supported override.
+python3 - <<'PY'
+from configparser import ConfigParser
+from pathlib import Path
+path = Path('/etc/klipper/config/cosmos.conf')
+config = ConfigParser()
+config.read(path)
+config['ui']['screen_ui'] = 'none'
+config['ui']['screen_brightness'] = '20'
+config['extras']['enclosed'] = 'True'
+config['update'] = {'release': 'nightly', 'check_for_updates': 'True'}
+config['klipper']['heatsoak'] = '7'
+with path.open('w') as stream:
+    config.write(stream)
+PY
+/usr/bin/config-manager extras elegoo_canvas
+/usr/bin/build-klipper-var-config
+python3 - <<'PY'
+from configparser import ConfigParser
+from pathlib import Path
+config = ConfigParser()
+config.read('/etc/klipper/config/cosmos.conf')
+assert config.sections() == ['ui', 'extras', 'camera', 'klipper']
+assert sum(len(options) for options in config.values()) == 17
+assert config['klipper']['heatsoak'] == '7'
+assert 'screen_ui' not in config['ui']
+assert 'screen_brightness' not in config['ui']
+assert 'enclosed' not in config['extras']
+assert not config.has_section('update')
+generated = ConfigParser()
+generated.read('/etc/klipper/config/klipper-readonly/_vars.cfg')
+assert generated['gcode_macro _COSMOS_SETTINGS']['variable_heatsoak'] == '7'
+print('Legacy upgrade allowlist and supported-value preservation: OK')
+PY
+
 /usr/bin/config-manager extras elegoo_canvas True
 /usr/bin/build-klipper-var-config
 python3 - <<'PY'
@@ -25,10 +95,18 @@ assert Path('/etc/klipper/config/moonraker-readonly/zupdate.conf').is_file()
 PY
 
 /usr/bin/config-manager extras elegoo_canvas False
+/usr/bin/config-manager extras enclosed True
 /usr/bin/build-klipper-var-config
 python3 - <<'PY'
 from pathlib import Path
-assert '[include ../extras-readonly/canvas.cfg]' not in Path('/etc/klipper/config/klipper-readonly/zextras.cfg').read_text()
+extras = Path('/etc/klipper/config/klipper-readonly/zextras.cfg').read_text()
+assert '[include ../extras-readonly/canvas.cfg]' not in extras
+assert 'enclosed.cfg' not in extras
+from configparser import ConfigParser
+config = ConfigParser()
+config.read('/etc/klipper/config/cosmos.conf')
+assert 'enclosed' not in config['extras']
+assert sum(len(options) for options in config.values()) == 17
 PY
 
 test "$before" = "$(sha256sum /etc/klipper/config/printer.cfg)"
@@ -45,4 +123,37 @@ fi
 /usr/bin/cosmos-moonraker-prestart
 test "$(readlink /etc/webui)" = /var/www/fluidd
 /usr/bin/addons -h >/dev/null
-printf '%s\n' 'Cosmos config, Canvas toggle, Fluidd selection, and addon init: OK'
+
+cat > /usr/bin/ustreamer <<'SH'
+#!/bin/sh
+printf '%s\n' "$@" > /tmp/ustreamer.args
+SH
+chmod +x /usr/bin/ustreamer
+/usr/bin/config-manager camera resolution 1280x720
+/usr/bin/config-manager camera fps 20
+/usr/bin/cosmos-ustreamer
+python3 - <<'PY'
+from pathlib import Path
+args = Path('/tmp/ustreamer.args').read_text().splitlines()
+assert args == [
+    '-d', '/dev/video0', '-r', '1280x720', '-c', 'HW', '-m', 'MJPEG',
+    '-b', '1', '-w', '1', '-f', '20', '-l', '--host=0.0.0.0',
+    '--allow-origin=*',
+]
+PY
+
+/usr/bin/config-manager camera resolution 999x999 > /tmp/camera-invalid.out 2> /tmp/camera-invalid.err
+/usr/bin/cosmos-ustreamer
+python3 - <<'PY'
+from configparser import ConfigParser
+from pathlib import Path
+args = Path('/tmp/ustreamer.args').read_text().splitlines()
+assert args[args.index('-r') + 1] == '864x480'
+assert args[args.index('-f') + 1] == '20'
+config = ConfigParser()
+config.read('/etc/klipper/config/cosmos.conf')
+assert config['camera']['resolution'] == '864x480'
+assert 'Invalid value' in Path('/tmp/camera-invalid.err').read_text()
+print('Invalid camera value fallback: OK')
+PY
+printf '%s\n' 'Cosmos config, Canvas toggle, Fluidd selection, camera settings, and addon init: OK'

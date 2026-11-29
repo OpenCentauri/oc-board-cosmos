@@ -8,6 +8,7 @@ override_dh_auto_build:
 override_dh_auto_install:
 	install -d debian/ustreamer/usr/bin
 	install -m 0755 /upstream/ustreamer/ustreamer debian/ustreamer/usr/bin/ustreamer
+	install -m 0755 debian/cosmos-ustreamer debian/ustreamer/usr/bin/cosmos-ustreamer
 
 override_dh_auto_clean:
 	$(MAKE) -C /upstream/ustreamer clean || true
