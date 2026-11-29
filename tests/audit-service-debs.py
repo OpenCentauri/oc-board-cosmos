@@ -47,6 +47,13 @@ assert '/usr/share/doc/klipper/examples/kalico-mcu-sim.cfg' in klipper
 assert 'canvas_rfid.py' in klipper
 assert 'canvas_filament_sensor.py' in klipper
 
+ustreamer_units = [
+    line for line in contents('ustreamer').splitlines()
+    if line.endswith('/ustreamer.service')
+]
+assert len(ustreamer_units) == 1, ustreamer_units
+assert ustreamer_units[0].endswith('./usr/lib/systemd/system/ustreamer.service')
+
 moonraker = contents('moonraker')
 assert '/lib/systemd/system/moonraker.service' in moonraker
 assert '/etc/klipper/config/moonraker.conf' in moonraker
@@ -76,10 +83,16 @@ with tempfile.TemporaryDirectory(prefix='oc-board-deb-audit-') as tmp:
     assert 'cosmos-klipper-config' not in config_depends
     assert 'oc-board-config-cb2' in cosmos_depends
 
+    klipper_unit = (root / 'usr/lib/systemd/system/klipper.service').read_text()
+    assert 'grumpyscreen' not in klipper_unit
     sim_unit = (root / 'usr/lib/systemd/system/kalico-mcu-sim.service').read_text()
+    sim_path = '/dev/serial/by-path/platform-xhci-hcd.0.auto-usb-0:1.1:1.0-sim'
+    assert sim_path in sim_unit
     assert '[Install]' not in sim_unit
     assert 'Before=klipper.service' in sim_unit
     assert 'ExecStart=/usr/libexec/kalico-mcu-sim start' in sim_unit
+    sim_config = (root / 'usr/share/doc/klipper/examples/kalico-mcu-sim.cfg').read_text()
+    assert f'serial: {sim_path}' in sim_config
     sim_helper = root / 'usr/libexec/kalico-mcu-sim'
     sim_binary = root / 'usr/libexec/kalico-linux-mcu'
     assert sim_helper.stat().st_mode & 0o111
@@ -107,6 +120,8 @@ with tempfile.TemporaryDirectory(prefix='oc-board-deb-audit-') as tmp:
         assert re.fullmatch(r'[0-9a-f]{40}-r20\n', version.read_text())
         assert unit.is_file()
         unit_text = unit.read_text()
+        assert 'After=local-fs.target' in unit_text
+        assert 'After=multi-user.target' not in unit_text
         assert 'ConditionPathExists=' not in unit_text
         assert 'OnSuccess=klipper.service' in unit_text
         assert 'OnFailure=klipper.service' in unit_text

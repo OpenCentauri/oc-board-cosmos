@@ -23,6 +23,7 @@ class ServicePackagingTests(unittest.TestCase):
         self.assertNotIn('/etc/init.d', rules)
         self.assertNotIn('klipper-readonly', rules)
         self.assertNotIn('config/printer.cfg', rules)
+        self.assertNotIn('grumpyscreen', unit)
 
     def test_moonraker_service(self):
         unit = read('packages/moonraker/debian/moonraker.service')
@@ -38,6 +39,10 @@ class ServicePackagingTests(unittest.TestCase):
         self.assertIn('addon', control)
         self.assertIn('fluidd', control)
         self.assertNotIn('/etc/init.d', rules)
+
+    def test_ustreamer_service_has_one_usrmerged_unit_path(self):
+        rules = read('packages/ustreamer/debian/rules')
+        self.assertNotIn('debian/ustreamer/lib/systemd/system', rules)
 
     def test_config_and_addon_packages(self):
         rules = read('packages/cosmos-config/debian/rules')
@@ -88,6 +93,8 @@ class ServicePackagingTests(unittest.TestCase):
             unit = read(f'packages/cosmos-mcu-flash/debian/units/klipper-firmware-{board}.service')
             script = read(f'packages/cosmos-mcu-flash/debian/scripts/klipper-firmware-{board}')
             self.assertIn('Type=oneshot', unit)
+            self.assertIn('After=local-fs.target', unit)
+            self.assertNotIn('After=multi-user.target', unit)
             self.assertNotIn('ConditionPathExists=', unit)
             self.assertIn('Conflicts=klipper.service', unit)
             self.assertIn('OnFailure=klipper.service', unit)

@@ -8,8 +8,6 @@ override_dh_auto_build:
 override_dh_auto_install:
 	install -d debian/ustreamer/usr/bin
 	install -m 0755 /upstream/ustreamer/ustreamer debian/ustreamer/usr/bin/ustreamer
-	install -d debian/ustreamer/lib/systemd/system
-	install -m 0644 debian/ustreamer.service debian/ustreamer/lib/systemd/system/ustreamer.service
 
 override_dh_auto_clean:
 	$(MAKE) -C /upstream/ustreamer clean || true
