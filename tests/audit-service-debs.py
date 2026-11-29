@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
+import json
 import re
 import subprocess
 import tempfile
@@ -24,11 +25,11 @@ def extract(package, destination):
 
 def assert_manual_simulator(postinst):
     for line in postinst.splitlines():
-        if 'kalico-mcu-sim.service' not in line:
+        if 'kalico-mcu-sim' not in line or '.service' not in line:
             continue
         assert 'deb-systemd-helper enable ' not in line, line
         assert not re.search(
-            r'deb-systemd-invoke\s+(start|restart|try-restart)\s', line,
+            r'deb-systemd-invoke\s+(start|restart|try-restart|stop)\s', line,
         ), line
 
 
@@ -44,6 +45,12 @@ assert '/usr/lib/systemd/system/kalico-mcu-sim.service' in klipper
 assert '/usr/libexec/kalico-linux-mcu' in klipper
 assert '/usr/libexec/kalico-mcu-sim' in klipper
 assert '/usr/share/doc/klipper/examples/kalico-mcu-sim.cfg' in klipper
+assert '/usr/share/doc/klipper/examples/kalico-mcu-sim-all.cfg' in klipper
+assert '/usr/lib/systemd/system/kalico-mcu-sim@.service' in klipper
+assert '/usr/share/kalico-mcu-sim/daemon.py' in klipper
+assert '/usr/share/kalico-mcu-sim/protocol.py' in klipper
+for board in ('main', 'hotend', 'bed', 'canvas'):
+    assert f'/usr/share/kalico-mcu-sim/dicts/{board}.dict' in klipper
 assert 'canvas_rfid.py' in klipper
 assert 'canvas_filament_sensor.py' in klipper
 
@@ -86,17 +93,39 @@ with tempfile.TemporaryDirectory(prefix='oc-board-deb-audit-') as tmp:
     klipper_unit = (root / 'usr/lib/systemd/system/klipper.service').read_text()
     assert 'grumpyscreen' not in klipper_unit
     sim_unit = (root / 'usr/lib/systemd/system/kalico-mcu-sim.service').read_text()
-    sim_path = '/dev/serial/by-path/platform-xhci-hcd.0.auto-usb-0:1.1:1.0-sim'
+    sim_path = '/dev/sim-main'
     assert sim_path in sim_unit
     assert '[Install]' not in sim_unit
     assert 'Before=klipper.service' in sim_unit
     assert 'ExecStart=/usr/libexec/kalico-mcu-sim start' in sim_unit
+    template_unit = (root / 'usr/lib/systemd/system/kalico-mcu-sim@.service').read_text()
+    assert '[Install]' not in template_unit
+    assert 'Environment=KALICO_MCU_SIM_BOARD=%i' in template_unit
+    assert '/dev/sim-%i' in template_unit
     sim_config = (root / 'usr/share/doc/klipper/examples/kalico-mcu-sim.cfg').read_text()
     assert f'serial: {sim_path}' in sim_config
+    all_config = (root / 'usr/share/doc/klipper/examples/kalico-mcu-sim-all.cfg').read_text()
+    for board in ('main', 'hotend', 'bed', 'canvas'):
+        assert f'/dev/sim-{board}' in all_config
     sim_helper = root / 'usr/libexec/kalico-mcu-sim'
-    sim_binary = root / 'usr/libexec/kalico-linux-mcu'
+    sim_binary = root / 'usr/share/kalico-mcu-sim/daemon.py'
     assert sim_helper.stat().st_mode & 0o111
     assert sim_binary.stat().st_mode & 0o111
+    for board, expected_mcu in (
+        ('main', 'stm32h723xx'),
+        ('hotend', 'stm32f401xc'),
+        ('bed', 'stm32f401xc'),
+        ('canvas', 'stm32f401xc'),
+    ):
+        dictionary = root / f'usr/share/kalico-mcu-sim/dicts/{board}.dict'
+        raw = dictionary.read_bytes()
+        assert raw.startswith(b'{'), f'{board}: expected raw JSON dictionary'
+        data = json.loads(raw)
+        assert data['config']['MCU'] == expected_mcu, (board, data['config'].get('MCU'))
+        assert data['commands'], board
+        assert data['responses'], board
+        info = (root / 'usr/share/kalico-mcu-sim/BUILD-INFO').read_text()
+        assert f'{board}_config=' in info
     klipper_control = root / 'klipper-control'
     subprocess.check_call(['dpkg-deb', '-e', str(deb('klipper')), str(klipper_control)])
     klipper_postinst = (klipper_control / 'postinst').read_text()

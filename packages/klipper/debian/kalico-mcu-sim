@@ -1,8 +1,19 @@
 #!/bin/sh
 set -eu
 
-path=${KALICO_MCU_SIM_SERIAL:-/dev/serial/by-path/platform-xhci-hcd.0.auto-usb-0:1.1:1.0-sim}
-binary=${KALICO_MCU_SIM_BINARY:-/usr/libexec/kalico-linux-mcu}
+board=${KALICO_MCU_SIM_BOARD:-main}
+case "$board" in
+    main) section='[mcu]' ;;
+    hotend) section='[mcu hotend]' ;;
+    bed) section='[mcu bed]' ;;
+    canvas) section='[mcu canvas]' ;;
+    *) printf 'Unknown simulator board: %s\n' "$board" >&2; exit 1 ;;
+esac
+path=${KALICO_MCU_SIM_SERIAL:-/dev/sim-$board}
+dict_dir=${KALICO_MCU_SIM_DICT_DIR:-/usr/share/kalico-mcu-sim/dicts}
+dictionary=${KALICO_MCU_SIM_DICT:-$dict_dir/$board.dict}
+binary=${KALICO_MCU_SIM_BINARY:-/usr/share/kalico-mcu-sim/daemon.py}
+lock_dir=${KALICO_MCU_SIM_LOCK_DIR:-/run}
 
 check_stale_sim_link() {
     if [ -L "$path" ]; then
@@ -23,14 +34,23 @@ check_stale_sim_link() {
 case "${1:-start}" in
     start)
         check_stale_sim_link
-        install -d -m 0755 "$(dirname "$path")"
+        test -f "$dictionary" || {
+            printf 'Missing simulator dictionary: %s\n' "$dictionary" >&2
+            exit 1
+        }
+        install -d -m 0755 "$(dirname "$path")" "$lock_dir"
+        exec 9>"$lock_dir/kalico-mcu-sim-$board.lock"
+        flock -n 9 || {
+            printf '%s simulator is already running\n' "$board" >&2
+            exit 1
+        }
         printf '%s\n' \
-            'Kalico primary MCU simulator is starting.' \
-            'To override the primary MCU, append to /etc/klipper/config/printer.cfg:' \
-            '' '[mcu]' "serial: $path" '' \
+            "Kalico $board MCU simulator is starting." \
+            'To use it, merge this override into /etc/klipper/config/printer.cfg:' \
+            '' "$section" "serial: $path" '' \
             'Apply with: sudo systemctl restart klipper' \
-            'Only the primary connection is simulated; CC1 pins, telemetry, and secondary MCUs are not.'
-        exec "$binary" -I "$path"
+            'Protocol/configuration simulation only; no physical hardware is implied.'
+        exec "$binary" --board "$board" --dictionary "$dictionary" --path "$path"
         ;;
     stop)
         check_stale_sim_link

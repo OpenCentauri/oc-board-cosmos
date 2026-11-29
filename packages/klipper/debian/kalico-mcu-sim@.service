@@ -1,0 +1,14 @@
+[Unit]
+Description=Kalico simulated %i MCU (manual testing only)
+Before=klipper.service
+ConditionFileIsExecutable=/usr/share/kalico-mcu-sim/daemon.py
+ConditionPathExists=/usr/share/kalico-mcu-sim/dicts/%i.dict
+
+[Service]
+Type=simple
+Environment=KALICO_MCU_SIM_BOARD=%i
+Environment=KALICO_MCU_SIM_SERIAL=/dev/sim-%i
+ExecStart=/usr/libexec/kalico-mcu-sim start
+ExecStopPost=/usr/libexec/kalico-mcu-sim stop
+Restart=on-failure
+RestartSec=1

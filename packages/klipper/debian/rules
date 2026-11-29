@@ -2,8 +2,18 @@
 %:
 	dh $@
 
+define SIM_CONFIG_CASE
+case "$$board" in \
+	main) config=/cosmos/meta-opencentauri/recipes-apps/klipper/files/config.afc-lite-usb ;; \
+	hotend) config=/cosmos/meta-opencentauri/recipes-apps/klipper/files/centauri-carbon-1/config.toolhead ;; \
+	bed) config=/cosmos/meta-opencentauri/recipes-apps/klipper/files/centauri-carbon-1/config.bed ;; \
+	canvas) config=/cosmos/meta-opencentauri/recipes-apps/klipper/files/centauri-carbon-1/config.canvas ;; \
+	*) printf 'Unknown simulator board: %s\n' "$$board" >&2; exit 1 ;; \
+esac
+endef
+
 override_dh_auto_clean:
-	rm -rf build-linux-mcu
+	rm -rf build-linux-mcu build-sim-*
 
 override_dh_auto_build:
 	cd /upstream/kalico/klippy/chelper && $(CC) -shared -fPIC -O2 -o c_helper.so \
@@ -15,6 +25,13 @@ override_dh_auto_build:
 	cp build-linux-mcu/test/configs/linuxprocess.config build-linux-mcu/.config
 	$(MAKE) -C build-linux-mcu olddefconfig
 	$(MAKE) -C build-linux-mcu
+	set -e; for board in main hotend bed canvas; do \
+		cp -a /upstream/kalico "build-sim-$$board"; \
+		$(SIM_CONFIG_CASE); \
+		cp "$$config" "build-sim-$$board/.config"; \
+		$(MAKE) -C "build-sim-$$board" olddefconfig; \
+		$(MAKE) -C "build-sim-$$board"; \
+	done
 
 override_dh_auto_install:
 	install -d debian/klipper/usr/share/klipper
@@ -28,7 +45,19 @@ override_dh_auto_install:
 	install -D -m 0755 debian/kalico-mcu-sim debian/klipper/usr/libexec/kalico-mcu-sim
 	install -D -m 0644 debian/kalico-mcu-sim.service debian/klipper/usr/lib/systemd/system/kalico-mcu-sim.service
 	install -D -m 0644 debian/kalico-mcu-sim.cfg debian/klipper/usr/share/doc/klipper/examples/kalico-mcu-sim.cfg
+	install -D -m 0644 simulator/protocol.py debian/klipper/usr/share/kalico-mcu-sim/protocol.py
+	install -D -m 0755 simulator/daemon.py debian/klipper/usr/share/kalico-mcu-sim/daemon.py
+	install -D -m 0644 debian/kalico-mcu-sim@.service debian/klipper/usr/lib/systemd/system/kalico-mcu-sim@.service
+	install -D -m 0644 debian/kalico-mcu-sim-all.cfg debian/klipper/usr/share/doc/klipper/examples/kalico-mcu-sim-all.cfg
+	install -D -m 0644 /dev/null debian/klipper/usr/share/kalico-mcu-sim/BUILD-INFO
+	printf 'kalico_revision=%s\n' "$$(git -C /upstream/kalico rev-parse HEAD)" > debian/klipper/usr/share/kalico-mcu-sim/BUILD-INFO
+	set -e; for board in main hotend bed canvas; do \
+		install -D -m 0644 "build-sim-$$board/out/klipper.dict" "debian/klipper/usr/share/kalico-mcu-sim/dicts/$$board.dict"; \
+		$(SIM_CONFIG_CASE); \
+		printf '%s_config=%s\n' "$$board" "$$config" >> debian/klipper/usr/share/kalico-mcu-sim/BUILD-INFO; \
+	done
 
 override_dh_installsystemd:
 	dh_installsystemd -pklipper klipper.service
 	dh_installsystemd -pklipper --no-enable --no-start --no-restart-after-upgrade --no-stop-on-upgrade kalico-mcu-sim.service
+	dh_installsystemd -pklipper --no-enable --no-start --no-restart-after-upgrade --no-stop-on-upgrade kalico-mcu-sim@.service

@@ -1,11 +1,13 @@
 [Unit]
 Description=Kalico simulated primary MCU (manual testing only)
 Before=klipper.service
-ConditionFileIsExecutable=/usr/libexec/kalico-linux-mcu
+ConditionFileIsExecutable=/usr/share/kalico-mcu-sim/daemon.py
+ConditionPathExists=/usr/share/kalico-mcu-sim/dicts/main.dict
 
 [Service]
 Type=simple
-Environment=KALICO_MCU_SIM_SERIAL=/dev/serial/by-path/platform-xhci-hcd.0.auto-usb-0:1.1:1.0-sim
+Environment=KALICO_MCU_SIM_BOARD=main
+Environment=KALICO_MCU_SIM_SERIAL=/dev/sim-main
 ExecStart=/usr/libexec/kalico-mcu-sim start
 ExecStopPost=/usr/libexec/kalico-mcu-sim stop
 Restart=on-failure

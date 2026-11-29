@@ -65,24 +65,40 @@ removal and purge.
 On CB2, `RESET_USB` manually rebinds the USB controller. All USB devices
 disconnect briefly, including any attached storage, cameras, and MCUs.
 
-### Optional primary MCU simulator
+### Optional MCU protocol simulators
 
-The `klipper` package includes a manually started `kalico-mcu-sim.service` and
-the example config `/usr/share/doc/klipper/examples/kalico-mcu-sim.cfg`. It is
-not enabled or started during package installation:
+The `klipper` package includes four manually started protocol simulators with real
+per-MCU Kalico dictionaries. They use fixed `/dev` names and are never enabled or
+started during package installation:
+
+- `/dev/sim-main`: OpenCentauri main board (STM32H723)
+- `/dev/sim-hotend`: hotend board (STM32F401)
+- `/dev/sim-bed`: bed board (STM32F401 UART)
+- `/dev/sim-canvas`: Canvas board (STM32F401)
+
+Start the main simulator with the legacy unit or the template; use the template
+for the other boards:
 
 ```bash
-sudo systemctl start kalico-mcu-sim
-readlink /dev/serial/by-path/platform-xhci-hcd.0.auto-usb-0:1.1:1.0-sim
-sudo journalctl -u kalico-mcu-sim -n 10
-sudo systemctl stop kalico-mcu-sim
+sudo systemctl start kalico-mcu-sim@main
+sudo systemctl start kalico-mcu-sim@hotend
+sudo systemctl start kalico-mcu-sim@bed
+sudo systemctl start kalico-mcu-sim@canvas
+readlink /dev/sim-main
+sudo journalctl -u kalico-mcu-sim@main -n 10
 ```
 
-The startup journal prints the exact `[mcu]` override for
-`/etc/klipper/config/printer.cfg`. The current proof of concept validates
-Kalico's primary-MCU protocol handshake. It does not yet emulate the CC1 pinout,
-heater/ADC telemetry, or bed/toolhead MCUs. The helper refuses to replace an
-existing non-simulator serial link, including one at the `-sim` path.
+Each journal entry prints the matching `[mcu]` override to merge into
+`/etc/klipper/config/printer.cfg`. The example configs are
+`/usr/share/doc/klipper/examples/kalico-mcu-sim.cfg` and
+`/usr/share/doc/klipper/examples/kalico-mcu-sim-all.cfg`.
+
+The simulators validate the Kalico protocol, real MCU dictionaries, configuration
+lifecycle, and deterministic test telemetry. They do not provide physical heater,
+TMC, SPI, load-cell, or motion hardware emulation. Unsupported response-producing
+commands are reported explicitly rather than treated as working hardware. Stop
+simulators with `sudo systemctl stop kalico-mcu-sim@<board>`; the helper refuses to
+replace a real device or non-PTY link.
 
 ## Rebuilds
 
