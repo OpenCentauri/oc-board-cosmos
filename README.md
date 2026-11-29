@@ -73,14 +73,16 @@ not enabled or started during package installation:
 
 ```bash
 sudo systemctl start kalico-mcu-sim
-readlink /dev/serial/by-path/platform-xhci-hcd.0.auto-usb-0:1.1:1.0
+readlink /dev/serial/by-path/platform-xhci-hcd.0.auto-usb-0:1.1:1.0-sim
+sudo journalctl -u kalico-mcu-sim -n 10
 sudo systemctl stop kalico-mcu-sim
 ```
 
-The current proof of concept validates Kalico's primary-MCU protocol handshake.
-It does not yet emulate the CC1 pinout, heater/ADC telemetry, or bed/toolhead
-MCUs. The helper refuses to replace an existing non-simulator serial link; do
-not start the service while a real MCU occupies the configured path.
+The startup journal prints the exact `[mcu]` override for
+`/etc/klipper/config/printer.cfg`. The current proof of concept validates
+Kalico's primary-MCU protocol handshake. It does not yet emulate the CC1 pinout,
+heater/ADC telemetry, or bed/toolhead MCUs. The helper refuses to replace an
+existing non-simulator serial link, including one at the `-sim` path.
 
 ## Rebuilds
 

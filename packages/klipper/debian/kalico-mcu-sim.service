@@ -5,7 +5,7 @@ ConditionFileIsExecutable=/usr/libexec/kalico-linux-mcu
 
 [Service]
 Type=simple
-Environment=KALICO_MCU_SIM_SERIAL=/dev/serial/by-path/platform-xhci-hcd.0.auto-usb-0:1.1:1.0
+Environment=KALICO_MCU_SIM_SERIAL=/dev/serial/by-path/platform-xhci-hcd.0.auto-usb-0:1.1:1.0-sim
 ExecStart=/usr/libexec/kalico-mcu-sim start
 ExecStopPost=/usr/libexec/kalico-mcu-sim stop
 Restart=on-failure

@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-path=${KALICO_MCU_SIM_SERIAL:-/dev/serial/by-path/platform-xhci-hcd.0.auto-usb-0:1.1:1.0}
+path=${KALICO_MCU_SIM_SERIAL:-/dev/serial/by-path/platform-xhci-hcd.0.auto-usb-0:1.1:1.0-sim}
 binary=${KALICO_MCU_SIM_BINARY:-/usr/libexec/kalico-linux-mcu}
 
 check_stale_sim_link() {
@@ -24,6 +24,12 @@ case "${1:-start}" in
     start)
         check_stale_sim_link
         install -d -m 0755 "$(dirname "$path")"
+        printf '%s\n' \
+            'Kalico primary MCU simulator is starting.' \
+            'To override the primary MCU, append to /etc/klipper/config/printer.cfg:' \
+            '' '[mcu]' "serial: $path" '' \
+            'Apply with: sudo systemctl restart klipper' \
+            'Only the primary connection is simulated; CC1 pins, telemetry, and secondary MCUs are not.'
         exec "$binary" -I "$path"
         ;;
     stop)

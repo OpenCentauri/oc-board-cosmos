@@ -9,6 +9,7 @@ HELPER = ROOT / 'packages/klipper/debian/kalico-mcu-sim'
 UNIT = ROOT / 'packages/klipper/debian/kalico-mcu-sim.service'
 RULES = ROOT / 'packages/klipper/debian/rules'
 EXAMPLE = ROOT / 'packages/klipper/debian/kalico-mcu-sim.cfg'
+DEFAULT_SERIAL = '/dev/serial/by-path/platform-xhci-hcd.0.auto-usb-0:1.1:1.0-sim'
 
 
 class McuSimulatorTests(unittest.TestCase):
@@ -41,6 +42,10 @@ class McuSimulatorTests(unittest.TestCase):
         result = self.run_helper('start')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.calls.read_text(), f'-I\n{self.serial}\n')
+        self.assertIn('/etc/klipper/config/printer.cfg', result.stdout)
+        self.assertIn('[mcu]', result.stdout)
+        self.assertIn(f'serial: {self.serial}', result.stdout)
+        self.assertIn('systemctl restart klipper', result.stdout)
         self.assertFalse(os.path.lexists(self.serial))
 
     def test_start_and_stop_refuse_real_serial_links(self):
@@ -66,10 +71,12 @@ class McuSimulatorTests(unittest.TestCase):
         self.assertIn('Before=klipper.service', unit)
         self.assertIn('ExecStart=/usr/libexec/kalico-mcu-sim start', unit)
         self.assertIn('ExecStopPost=/usr/libexec/kalico-mcu-sim stop', unit)
+        self.assertIn(DEFAULT_SERIAL, unit)
         rules = RULES.read_text()
         self.assertIn('linuxprocess.config', rules)
         self.assertIn('--no-enable --no-start', rules)
         example = EXAMPLE.read_text()
+        self.assertIn(f'serial: {DEFAULT_SERIAL}', example)
         self.assertIn('kinematics: none', example)
         self.assertNotIn('max_z_velocity', example)
         self.assertNotIn('max_z_accel', example)
