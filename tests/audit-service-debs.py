@@ -68,6 +68,7 @@ assert '/lib/systemd/system/moonraker.service' in moonraker
 assert '/etc/klipper/config/moonraker.conf' in moonraker
 assert '/etc/klipper/config/moonraker-readonly/moonraker.conf' in moonraker
 assert '/etc/klipper/moonraker.asvc' in moonraker
+assert '/usr/share/moonraker/moonraker/components/update_manager/swu_deploy.py' in moonraker
 
 config = contents('cosmos-config')
 assert '/etc/klipper/config/printer.cfg' not in config
@@ -81,6 +82,9 @@ with tempfile.TemporaryDirectory(prefix='oc-board-deb-audit-') as tmp:
     logs = root / 'etc/klipper/logs'
     assert logs.is_symlink()
     assert logs.readlink() == Path('/board-resource')
+    assert (
+        root / 'usr/share/moonraker/moonraker/components/update_manager/swu_deploy.py'
+    ).is_file()
 
     readonly = (root / 'etc/klipper/config/moonraker-readonly/moonraker.conf').read_text()
     assert 'provider: systemd_cli' in readonly
@@ -203,5 +207,10 @@ with tempfile.TemporaryDirectory(prefix='oc-board-deb-audit-') as tmp:
         postrm = purge_control / 'postrm'
         assert postrm.is_file(), f'{package}: missing postrm'
         subprocess.check_call(['sh', '-n', str(postrm)])
+
+    common_postinst = (
+        root / 'cosmos-config-common-purge-control/postinst'
+    ).read_text()
+    assert common_postinst.index('ucf --purge') < common_postinst.index('ucf --debconf-ok')
 
 print('DEB service/config/firmware payload audit: OK')

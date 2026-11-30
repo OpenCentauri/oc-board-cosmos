@@ -17,7 +17,24 @@ dpkg -x "$config_deb" /
 dpkg -x "$addon_deb" /
 dpkg -x "$ustreamer_deb" /
 dpkg -x "$moonraker_deb" /
+test -f /usr/share/moonraker/moonraker/components/update_manager/swu_deploy.py
+python3 -m py_compile /usr/share/moonraker/moonraker/components/update_manager/swu_deploy.py
+dpkg -x "$common_deb" /
 test "$(readlink /etc/klipper/logs)" = /board-resource
+
+# A config deleted under an older package leaves stale ucf state. Installing
+# the current package must recreate the authoritative printer.cfg.
+dpkg-deb -e "$common_deb" /tmp/common-control
+mkdir -p /etc/klipper/config /var/lib/ucf
+rm -f /etc/klipper/config/printer.cfg
+if [ -f /var/lib/ucf/hashfile ]; then
+  grep -v '/etc/klipper/config/printer.cfg' /var/lib/ucf/hashfile > /tmp/ucf-hashfile || true
+  mv /tmp/ucf-hashfile /var/lib/ucf/hashfile
+fi
+md5=$(md5sum /usr/share/oc-board-config/printer.cfg | awk '{print $1}')
+printf '%s  /etc/klipper/config/printer.cfg\n' "$md5" >> /var/lib/ucf/hashfile
+sh /tmp/common-control/postinst configure
+cmp /usr/share/oc-board-config/printer.cfg /etc/klipper/config/printer.cfg
 
 mkdir -p /etc/klipper/config/klipper-readonly
 mkdir -p /etc/klipper/config/extras-readonly

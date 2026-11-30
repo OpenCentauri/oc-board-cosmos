@@ -5,6 +5,7 @@
 override_dh_auto_install:
 	install -d debian/cosmos-moonraker/usr/share/moonraker
 	cp -a /upstream/moonraker/moonraker debian/cosmos-moonraker/usr/share/moonraker/
+	install -D -m 0644 /cosmos/meta-opencentauri/recipes-apps/moonraker/files/swu_deploy.py debian/cosmos-moonraker/usr/share/moonraker/moonraker/components/update_manager/swu_deploy.py
 	install -D -m 0644 /cosmos/meta-opencentauri/recipes-apps/moonraker/files/moonraker.conf debian/cosmos-moonraker/etc/klipper/config/moonraker.conf
 	install -D -m 0644 /cosmos/meta-opencentauri/recipes-apps/moonraker/files/moonraker-readonly.conf debian/cosmos-moonraker/etc/klipper/config/moonraker-readonly/moonraker.conf
 	install -D -m 0644 /cosmos/meta-opencentauri/recipes-apps/moonraker/files/moonraker.asvc debian/cosmos-moonraker/etc/klipper/moonraker.asvc

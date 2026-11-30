@@ -39,6 +39,14 @@ class ServicePackagingTests(unittest.TestCase):
         self.assertIn('cosmos-moonraker-prestart', unit)
         self.assertIn('s/provider: sysvinit/provider: systemd_cli/', rules)
         self.assertIn('web_client: /etc/webui', rules)
+        self.assertIn(
+            '/cosmos/meta-opencentauri/recipes-apps/moonraker/files/swu_deploy.py',
+            rules,
+        )
+        self.assertIn(
+            'debian/cosmos-moonraker/usr/share/moonraker/moonraker/components/update_manager/swu_deploy.py',
+            rules,
+        )
         self.assertIn('debian/moonraker.service debian/cosmos-moonraker/usr/lib/systemd/system/moonraker.service', rules)
         self.assertIn('dh_installsystemd -pcosmos-moonraker moonraker.service', rules)
         self.assertIn('cosmos-addon', control)
