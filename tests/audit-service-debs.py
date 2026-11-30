@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 from pathlib import Path
+import importlib.util
+import os
+import sys
 import json
 import re
 import subprocess
@@ -7,6 +10,17 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'out'
+
+sys.path.insert(0, str(ROOT / 'scripts'))
+spec = importlib.util.spec_from_file_location(
+    'fetch_cosmos_pins', ROOT / 'scripts/fetch-cosmos-pins.py'
+)
+assert spec is not None and spec.loader is not None
+fetch_cosmos_pins = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(fetch_cosmos_pins)
+expected_firmware_version = fetch_cosmos_pins.kalico_firmware_version(
+    os.environ.get('COSMOS_ROOT', '/cosmos/meta-opencentauri')
+)
 
 
 def deb(name):
@@ -178,7 +192,9 @@ with tempfile.TemporaryDirectory(prefix='oc-board-deb-audit-') as tmp:
         firmware = root / f'usr/lib/firmware/klipper-{board}.bin'
         version = root / f'usr/lib/firmware/klipper-{board}.bin.ver'
         assert firmware.stat().st_size > 0
-        assert re.fullmatch(r'[0-9a-f]{40}-r20\n', version.read_text())
+        assert version.read_text() == expected_firmware_version, (
+            board, version.read_text(), expected_firmware_version,
+        )
 
     for board in ('bed', 'toolhead', 'canvas'):
         deployer = root / f'usr/lib/firmware/katapult-deployer-{board}.bin'

@@ -76,6 +76,16 @@ def recipe_text(root, name):
     return recipe, text, recipe_version(root, name)
 
 
+def kalico_firmware_version(root):
+    """Return the exact firmware marker from the selected Kalico recipe."""
+    _, text, _ = recipe_text(root, 'kalico')
+    revision = re.search(r'^SRCREV\s*=\s*"([0-9a-f]{40})"\s*$', text, re.M)
+    pr = re.search(r'^PR\s*=\s*"([^"\n]+)"\s*$', text, re.M)
+    if not revision or not pr:
+        raise ValueError('Kalico firmware recipe must declare SRCREV and PR')
+    return f'{revision.group(1)}-{pr.group(1)}\n'
+
+
 def checkout_git(url, rev, dest, name, submodules=False):
     """Reuse a cached checkout when possible, without silently using another pin."""
     if not os.path.exists(os.path.join(dest, ".git")):

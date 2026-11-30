@@ -39,6 +39,22 @@ class BuildCachingTests(unittest.TestCase):
         self.assertIn('ccache --show-stats', inside)
         self.assertIn('sccache --show-stats', inside)
 
+    def test_firmware_marker_follows_selected_recipe_and_fails_closed(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            directory = root / 'recipes-apps/klipper'
+            directory.mkdir(parents=True)
+            recipe = directory / 'kalico_2026.02.00.inc'
+            for revision, pr in (('a' * 40, 'r20'), ('b' * 40, 'r23')):
+                recipe.write_text(f'SRCREV = "{revision}"\nPR = "{pr}"\n')
+                self.assertEqual(
+                    fetch_cosmos_pins.kalico_firmware_version(str(root)),
+                    f'{revision}-{pr}\n',
+                )
+            recipe.write_text('SRCREV = "' + 'b' * 40 + '"\n')
+            with self.assertRaisesRegex(ValueError, 'SRCREV and PR'):
+                fetch_cosmos_pins.kalico_firmware_version(str(root))
+
     def test_cargo_target_path_is_stable_and_cleaned(self):
         rules = read('packages/mcu-flasher/debian/rules')
         self.assertIn('CARGO_TARGET_DIR := /tmp/oc-board-mcu-flasher-target', rules)
