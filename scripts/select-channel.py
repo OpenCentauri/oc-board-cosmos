@@ -24,11 +24,16 @@ def packaging_fingerprint():
         root / 'scripts/input_cache.py',
         root / 'scripts/build-inside.sh',
         root / 'scripts/build-debs.sh',
+        root / 'scripts/test-sanity.py',
         root / 'scripts/stage-apt.sh',
         root / 'scripts/select-channel.py',
     ]
     paths += sorted((root / 'packages').glob('*/debian/**/*'))
     paths += sorted((root / 'files').glob('**/*'))
+    paths += sorted(
+        path for path in (root / 'tests').rglob('*')
+        if path.is_file() and path.suffix in ('.py', '.sh', '.json')
+    )
     for path in paths:
         if path.is_file():
             digest.update(path.relative_to(root).as_posix().encode())

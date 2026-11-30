@@ -43,4 +43,5 @@ for name in fluidd mainsail moonraker klipper grumpyscreen ustreamer afc tmc-aut
   build_pkg "$name"
 done
 
-OC_BOARD_DEB_DIR=/src/out python3 -m unittest tests.test_oc_board_built -v
+python3 /src/scripts/test-sanity.py built
+python3 /src/tests/audit-service-debs.py
