@@ -31,7 +31,7 @@ Cosmos applications, services, and configuration packages use the `cosmos-` pref
 
 Firmware units are enabled at boot but never started or restarted by package installation or upgrade. Flashing requires an `/etc/mcu-flash-enable` file and the expected device. OC-board Katapult entry is not solved yet; the scripts retain the existing fallback flow without the unsupported stock GPIO operations.
 
-The STM32H723 main MCU ships as `/usr/lib/firmware/klipper-main.bin` from a 12 MHz crystal, PA11/PA12 USB, no-bootloader configuration. It has no Katapult deployer or flash unit yet; the firmware must be loaded externally until a bootloader is added.
+The STM32H723 main MCU ships as `/usr/lib/firmware/klipper-main.bin` from a 12 MHz crystal, PA11/PA12 USB, no-bootloader configuration. Its complete build configuration is tracked in this repository at `files/centauri-carbon-1-ocboard/config.main`; bed, toolhead, and Canvas profiles still come from the selected Cosmos revision. It has no Katapult deployer or flash unit yet; the firmware must be loaded externally until a bootloader is added.
 
 Python dependencies are declared on the packages that consume them:
 `cosmos-klipper`, `cosmos-afc`, `cosmos-tmc-autotune`, and `cosmos-moonraker`. Moonraker also declares `curl`, because the

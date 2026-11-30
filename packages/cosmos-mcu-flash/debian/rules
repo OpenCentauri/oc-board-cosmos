@@ -8,7 +8,9 @@ override_dh_auto_clean:
 override_dh_auto_build:
 	set -e; for board in bed toolhead canvas main; do \
 		cp -a /upstream/kalico "build-kalico-$$board"; \
-		cp "/cosmos/meta-opencentauri/recipes-apps/klipper/files/centauri-carbon-1/config.$$board" "build-kalico-$$board/.config"; \
+		config="/cosmos/meta-opencentauri/recipes-apps/klipper/files/centauri-carbon-1/config.$$board"; \
+		if [ "$$board" = main ]; then config=/src/files/centauri-carbon-1-ocboard/config.main; fi; \
+		cp "$$config" "build-kalico-$$board/.config"; \
 		$(MAKE) -C "build-kalico-$$board" olddefconfig; \
 		$(MAKE) -C "build-kalico-$$board"; \
 	done; \

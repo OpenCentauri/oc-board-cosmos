@@ -11,7 +11,10 @@ import unittest
 
 DEB_DIR = os.environ.get("OC_BOARD_DEB_DIR")
 COSMOS = pathlib.Path(os.environ.get("COSMOS_ROOT", "/cosmos/meta-opencentauri"))
-MAIN_FIRMWARE_CONFIG = COSMOS / "recipes-apps/klipper/files/centauri-carbon-1/config.main"
+MAIN_FIRMWARE_CONFIG = (
+    pathlib.Path(__file__).resolve().parents[1]
+    / "files/centauri-carbon-1-ocboard/config.main"
+)
 KALICO = pathlib.Path(os.environ.get("KALICO_ROOT", "/upstream/kalico"))
 
 
@@ -180,7 +183,6 @@ class BuiltOcBoardConfigTests(unittest.TestCase):
         self.assertFalse(on.has_section("filament_switch_sensor filament_sensor"))
 
 
-@unittest.skipUnless(MAIN_FIRMWARE_CONFIG.is_file(), "Cosmos main firmware config unavailable")
 class MainFirmwareConfigTests(unittest.TestCase):
     def test_stm32h723_usb_without_bootloader(self):
         config = {}

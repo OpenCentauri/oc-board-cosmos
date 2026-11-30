@@ -1,4 +1,5 @@
 from pathlib import Path
+import subprocess
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -175,6 +176,27 @@ class ServicePackagingTests(unittest.TestCase):
             read('packages/moonraker/debian/rules'),
         )
 
+    def test_main_firmware_uses_the_package_owned_config(self):
+        rules = read('packages/cosmos-mcu-flash/debian/rules')
+        recipe = rules.split('override_dh_auto_build:\n', 1)[1]
+        recipe = recipe.split('\noverride_dh_auto_install:', 1)[0]
+        # Record config copies without touching upstream sources or building.
+        script = 'cp() { if [ "$#" -eq 2 ]; then printf "%s\\n" "$1"; fi; }\n'
+        script += recipe.replace('$$', '$').replace('$(MAKE)', 'true')
+        result = subprocess.run(
+            ['sh', '-ec', script], check=True, capture_output=True, text=True,
+        )
+        root = '/cosmos/meta-opencentauri/recipes-apps'
+        self.assertEqual(result.stdout.splitlines(), [
+            f'{root}/klipper/files/centauri-carbon-1/config.bed',
+            f'{root}/klipper/files/centauri-carbon-1/config.toolhead',
+            f'{root}/klipper/files/centauri-carbon-1/config.canvas',
+            '/src/files/centauri-carbon-1-ocboard/config.main',
+            f'{root}/katapult/files/centauri-carbon-1/config.bed',
+            f'{root}/katapult/files/centauri-carbon-1/config.toolhead',
+            f'{root}/katapult/files/centauri-carbon-1/config.canvas',
+        ])
+
     def test_firmware_is_oc_board_and_gated(self):
         rules = read('packages/cosmos-mcu-flash/debian/rules')
         self.assertIn('files/centauri-carbon-1/config.', rules)
@@ -186,7 +208,7 @@ class ServicePackagingTests(unittest.TestCase):
         self.assertIn('config.$$board', rules)
         self.assertNotIn('"build-kalico-$$board" defconfig', rules)
         self.assertNotIn('"build-katapult-$$board" defconfig', rules)
-        self.assertNotIn('config.main', rules)
+        self.assertIn('/src/files/centauri-carbon-1-ocboard/config.main', rules)
         self.assertNotIn('klipper-firmware-main', rules)
         for board in ('bed', 'toolhead', 'canvas'):
             unit = read(f'packages/cosmos-mcu-flash/debian/units/klipper-firmware-{board}.service')

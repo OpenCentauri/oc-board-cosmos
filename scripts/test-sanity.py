@@ -15,6 +15,7 @@ SOURCE_TESTS = (
     'test_dependency_audit',
     'test_oc_board_config',
     'test_service_packaging',
+    'test_oc_board_built.MainFirmwareConfigTests',
     'test_mcu_sim',
     'test_mcu_protocol.BoardContractTests',
     'test_cosmos_addons.CosmosAddonTests.test_recipe_pin_extraction_finds_recipes_data',
@@ -47,7 +48,7 @@ def main():
     cosmos = Path(os.environ.get('COSMOS_ROOT', '/cosmos/meta-opencentauri'))
     kalico = Path(os.environ.get('KALICO_ROOT', '/upstream/kalico'))
     for required in (
-        cosmos / 'recipes-apps/klipper/files/centauri-carbon-1/config.main',
+        ROOT / 'files/centauri-carbon-1-ocboard/config.main',
         kalico / 'klippy/msgproto.py',
     ):
         if not required.is_file():
