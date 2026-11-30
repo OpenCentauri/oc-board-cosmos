@@ -1,6 +1,11 @@
 #!/bin/bash
 set -euo pipefail
 
+if [ "${COSMOS_TEST_CONTAINER:-}" != 1 ] || [ ! -f /.dockerenv ]; then
+  printf '%s\n' 'This harness requires a disposable Docker test container.' >&2
+  exit 2
+fi
+
 config_deb=$(find /src/out -maxdepth 1 -name 'cosmos-config_*.deb' -print -quit)
 addon_deb=$(find /src/out -maxdepth 1 -name 'cosmos-addon_*.deb' -print -quit)
 ustreamer_deb=$(find /src/out -maxdepth 1 -name 'cosmos-ustreamer_*.deb' -print -quit)

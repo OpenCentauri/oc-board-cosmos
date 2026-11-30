@@ -78,6 +78,14 @@ docker run --rm --pull never --network "$network" \
   -w /src "$image" \
   bash -euo pipefail /src/scripts/build-inside.sh
 
+# Exercise package-owned config and purge behavior only in a fresh container.
+docker run --rm --pull never --network none \
+  -v "$root:/src:ro" \
+  -e COSMOS_TEST_CONTAINER=1 \
+  -e DEBIAN_FRONTEND=noninteractive \
+  -w /src "$image" \
+  bash /src/tests/test-cosmos-config-container.sh
+
 docker run --rm --pull never --network none \
   -v "$root:/src" \
   -e APT_CHANNEL="$APT_CHANNEL" \

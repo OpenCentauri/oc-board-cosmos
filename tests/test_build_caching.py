@@ -106,29 +106,59 @@ class BuildCachingTests(unittest.TestCase):
             shutil.copy(ROOT / 'scripts/build-debs.sh', repo / 'scripts/build-debs.sh')
             source = root / 'source'
             source.mkdir()
-            subprocess.check_call(['git', '-C', source.as_posix(), 'init', '-q'])
-            subprocess.check_call(['git', '-C', source.as_posix(), 'config', 'user.email', 'test@example.invalid'])
-            subprocess.check_call(['git', '-C', source.as_posix(), 'config', 'user.name', 'Test'])
+            subprocess.check_call(['git', '-C', str(source), 'init', '-q'])
+            subprocess.check_call(['git', '-C', str(source), 'config', 'user.email', 'test@example.invalid'])
+            subprocess.check_call(['git', '-C', str(source), 'config', 'user.name', 'Test'])
             (source / 'tracked').write_text('source\n')
-            subprocess.check_call(['git', '-C', source.as_posix(), 'add', 'tracked'])
-            subprocess.check_call(['git', '-C', source.as_posix(), 'commit', '-qm', 'source'])
-            sha = subprocess.check_output(['git', '-C', source.as_posix(), 'rev-parse', 'HEAD'], text=True).strip()
+            subprocess.check_call(['git', '-C', str(source), 'add', 'tracked'])
+            subprocess.check_call(['git', '-C', str(source), 'commit', '-qm', 'source'])
+            sha = subprocess.check_output(
+                ['git', '-C', str(source), 'rev-parse', 'HEAD'], text=True
+            ).strip()
             fakebin = root / 'bin'
             fakebin.mkdir()
             docker_log = root / 'docker.log'
             docker = fakebin / 'docker'
-            docker.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$DOCKER_LOG"\n')
+            docker.write_text(
+                '#!/bin/sh\n'
+                'printf "%s\\n" "$*" >> "$DOCKER_LOG"\n'
+                'case "$*" in\n'
+                '  *test-cosmos-config-container.sh*) exit "${FAIL_SANITY:-0}" ;;\n'
+                'esac\n'
+            )
             docker.chmod(0o755)
             env = os.environ.copy()
-            env.update({'OFFLINE': '1', 'COSMOS_DIR': source.as_posix(),
-                        'CACHE_DIR': (root / 'cache').as_posix(),
-                        'BUILDER_IMAGE': 'missing-image', 'DOCKER_LOG': docker_log.as_posix(),
-                        'PATH': fakebin.as_posix() + os.pathsep + env['PATH']})
-            subprocess.check_call(['sh', (repo / 'scripts/build-debs.sh').as_posix(), sha], env=env)
-            commands = docker_log.read_text().splitlines()
-            self.assertEqual(len(commands), 2)
-            for command in commands:
-                self.assertIn('--pull never', command)
+            env.update({
+                'OFFLINE': '1', 'COSMOS_DIR': str(source),
+                'CACHE_DIR': str(root / 'cache'),
+                'BUILDER_IMAGE': 'missing-image', 'DOCKER_LOG': str(docker_log),
+                'PATH': str(fakebin) + os.pathsep + env['PATH'],
+            })
+            for failure, expected_calls in (('0', 3), ('42', 2)):
+                with self.subTest(lifecycle_exit=failure):
+                    docker_log.unlink(missing_ok=True)
+                    env['FAIL_SANITY'] = failure
+                    result = subprocess.run(
+                        ['sh', str(repo / 'scripts/build-debs.sh'), sha], env=env,
+                        capture_output=True, text=True, timeout=30,
+                    )
+                    self.assertEqual(result.returncode, int(failure), result.stderr)
+                    commands = docker_log.read_text().splitlines()
+                    self.assertEqual(len(commands), expected_calls)
+                    self.assertIn('/src/scripts/build-inside.sh', commands[0])
+                    self.assertIn('/src/tests/test-cosmos-config-container.sh', commands[1])
+                    self.assertIn('--network none', commands[1])
+                    self.assertIn(f'-v {repo}:/src:ro', commands[1])
+                    self.assertIn('COSMOS_TEST_CONTAINER=1', commands[1])
+                    self.assertNotIn('/upstream', commands[1])
+                    self.assertNotIn('/cosmos', commands[1].split(' -w ')[0])
+                    self.assertNotIn('--privileged', commands[1])
+                    for command in commands:
+                        self.assertIn('--pull never', command)
+                    if failure == '0':
+                        self.assertIn('/src/scripts/stage-apt.sh', commands[2])
+                    else:
+                        self.assertFalse(any('stage-apt.sh' in command for command in commands))
 
     def test_cached_git_checkout_is_reset_and_missing_pin_fails(self):
         with tempfile.TemporaryDirectory() as temporary:
