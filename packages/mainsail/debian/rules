@@ -6,5 +6,5 @@ override_dh_auto_build:
 
 
 override_dh_auto_install:
-	install -d debian/mainsail/var/www/mainsail
-	cp -a /upstream/mainsail/. debian/mainsail/var/www/mainsail/
+	install -d debian/cosmos-mainsail/var/www/mainsail
+	cp -a /upstream/mainsail/. debian/cosmos-mainsail/var/www/mainsail/

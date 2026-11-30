@@ -1,0 +1,33 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+  purge)
+    rm -f \
+      /etc/klipper/config/cosmos.conf \
+      /etc/klipper/config/klipper-readonly/_vars.cfg \
+      /etc/klipper/config/klipper-readonly/zextras.cfg \
+      /etc/klipper/config/moonraker-readonly/zupdate.conf \
+      /etc/klipper-config.ver
+    rm -rf /etc/klipper/config/config-backups
+
+    if [ -L /etc/klipper/gcodes ] && \
+      [ "$(readlink /etc/klipper/gcodes)" = /user-resource/gcodes ]; then
+      rm -f /etc/klipper/gcodes
+    fi
+    if [ -L /etc/webui ]; then
+      case "$(readlink /etc/webui)" in
+        /var/www/fluidd|/var/www/mainsail) rm -f /etc/webui ;;
+      esac
+    fi
+
+    rmdir --ignore-fail-on-non-empty \
+      /etc/klipper/config/klipper-readonly \
+      /etc/klipper/config/moonraker-readonly \
+      /etc/klipper/config \
+      /etc/klipper 2>/dev/null || true
+    ;;
+esac
+
+#DEBHELPER#
+exit 0

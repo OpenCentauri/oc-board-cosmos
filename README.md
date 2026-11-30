@@ -8,26 +8,31 @@ This repository checks out [OpenCentauri/cosmos](https://github.com/OpenCentauri
 
 | Package | Contents |
 |---|---|
-| `klipper` | Kalico `klippy`, compiled `c_helper.so`, and native systemd service. Provides the `klipper` package name. |
-| `grumpyscreen` | Native touch UI, built from the revision pinned by Cosmos. |
-| `moonraker` | Moonraker plus the Cosmos patches and native systemd service. |
-| `fluidd` | Static web UI. |
-| `mainsail` | Static web UI. |
-| `afc` | AFC-Klipper-Add-On extras and optional AFC/BoxTurtle/RFID configuration files. |
-| `tmc-autotune` | TMC stepper autotuning extra and motor database. |
-| `addon` | Cosmos addon manager with systemd service restarts. |
+| `cosmos-klipper` | Kalico `klippy`, compiled `c_helper.so`, and native systemd service. |
+| `cosmos-grumpyscreen` | Native touch UI, built from the revision pinned by Cosmos. |
+| `cosmos-moonraker` | Moonraker plus the Cosmos patches and native systemd service. |
+| `cosmos-fluidd` | Static web UI. |
+| `cosmos-mainsail` | Static web UI. |
+| `cosmos-afc` | AFC-Klipper-Add-On extras and optional AFC/BoxTurtle/RFID configuration files. |
+| `cosmos-tmc-autotune` | TMC stepper autotuning extra and motor database. |
+| `cosmos-addon` | Cosmos addon manager with systemd service restarts. |
 | `cosmos-config` | `cosmos.conf` manager, generated fragments, and daemon prestart helpers. |
 | `cosmos-mcu-flash` | Prebuilt CC1 bed/toolhead/Canvas Kalico and Katapult payloads with gated flash units. |
-| `oc-board-config-common` | Shared CC1 + OpenCentauri board printer configuration and optional Canvas payloads. |
-| `oc-board-config-cb2` | CB2 host paths, optional Canvas wrapper, and the manual `RESET_USB` recovery helper. |
+| `cosmos-mcu-flasher` | MCU flashing utility. |
+| `cosmos-flashtool` | Auxiliary flash utility. |
+| `cosmos-ustreamer` | Camera streamer and native systemd service. |
+| `cosmos-config-common` | Shared CC1 + OpenCentauri board printer configuration and optional Canvas payloads. |
+| `cosmos-config-cb2` | CB2 host paths, optional Canvas wrapper, and the manual `RESET_USB` recovery helper. |
 | `cosmos` | Metapackage depending on the packages above. |
 
-`cosmos-config` intentionally depends on the separately maintained `oc-board-config-common` package. The `cosmos` metapackage selects `oc-board-config-cb2` for the tested BTT CB2 host. Together they provide `printer.cfg` and the static readonly configuration under `/etc/klipper/config`; this repository does not generate those static files.
+Cosmos applications, services, and configuration packages use the `cosmos-` prefix; the metapackage remains `cosmos`. Python libraries retain the standard `python3-` prefix.
+
+`cosmos-config` intentionally depends on the separately maintained `cosmos-config-common` package. The `cosmos` metapackage selects `cosmos-config-cb2` for the tested BTT CB2 host. Together they provide `printer.cfg` and the static readonly configuration under `/etc/klipper/config`; this repository does not generate those static files.
 
 Firmware units are enabled at boot but never started or restarted by package installation or upgrade. Flashing requires an `/etc/mcu-flash-enable` file and the expected device. OC-board Katapult entry is not solved yet; the scripts retain the existing fallback flow without the unsupported stock GPIO operations.
 
 Python dependencies are declared on the packages that consume them:
-`klipper`, `afc`, `tmc-autotune`, and `moonraker`. Moonraker also declares `curl`, because the
+`cosmos-klipper`, `cosmos-afc`, `cosmos-tmc-autotune`, and `cosmos-moonraker`. Moonraker also declares `curl`, because the
 selected upstream recipe and startup/update paths use it. Trixie packages
 are used for modules already in the Trixie index. The custom Debian binary
 packages `python3-inotify-simple`, `python3-preprocess-cancellation`,
@@ -55,12 +60,29 @@ sudo apt install cosmos
 
 The archive is unsigned for now. `trusted=yes` is required.
 
+Normal removal preserves configuration, generated files, and logs while removing auto-installed dependencies that are no longer needed:
+
+```bash
+sudo apt autoremove cosmos
+```
+
+To also purge Cosmos configuration, generated files, config backups, and Klippy/Moonraker logs:
+
+```bash
+sudo apt autoremove --purge cosmos
+```
+
+Purge removes `cosmos.conf` and `printer.cfg`; missing files are ignored. User G-code, third-party addons under `/etc/klipper/plugins`, and Moonraker database/history are preserved. Python packages marked manually installed or still required by another package are also retained.
+
 ## Configuration
 
-The `cosmos` metapackage currently selects `oc-board-config-cb2`. The common
+The `cosmos` metapackage currently selects `cosmos-config-cb2`. The common
 package creates `/etc/klipper/config/printer.cfg` from its template with `ucf`;
-local changes default to being retained on upgrade, and the file survives package
-removal and purge.
+local changes default to being retained on upgrade and normal package removal,
+but are deleted by purge.
+
+Matching Cosmos on CC2, Klippy and Moonraker write logs under `/board-resource`;
+`/etc/klipper/logs` is a symlink to that directory.
 
 The `cosmos.conf` file controls the supported native settings: `ui.web_ui`
 (default `fluidd`), `extras.elegoo_canvas`, camera resolution/FPS, and the Cosmos
@@ -88,7 +110,7 @@ disconnect briefly, including any attached storage, cameras, and MCUs.
 
 ### Optional MCU protocol simulators
 
-The `klipper` package includes four manually started MCU protocol simulators. They
+The `cosmos-klipper` package includes four manually started MCU protocol simulators. They
 let Klippy/Moonraker exercise serial framing, firmware identification, real per-MCU
 Kalico command dictionaries, configuration, reconnects, and deterministic ADC test
 telemetry without MCUs attached.
@@ -105,7 +127,7 @@ The fixed endpoints and firmware identities are:
 - `/dev/sim-bed`: bed board (STM32F401 UART)
 - `/dev/sim-canvas`: Canvas board (STM32F401)
 
-The services are static/manual-only. Installing or upgrading `klipper` never starts
+The services are static/manual-only. Installing or upgrading `cosmos-klipper` never starts
 them, and they do not start at boot.
 
 #### Start three or four simulators

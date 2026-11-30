@@ -5,7 +5,7 @@ Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
 Build-Depends: debhelper-compat (= 13)
 Standards-Version: 4.7.0
 
-Package: mainsail
+Package: cosmos-mainsail
 Architecture: all
 Depends: ${misc:Depends}
 Description: Mainsail web interface

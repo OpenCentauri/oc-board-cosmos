@@ -33,11 +33,11 @@ def assert_manual_simulator(postinst):
         ), line
 
 
-for package in ('klipper', 'moonraker', 'cosmos-config', 'addon', 'cosmos-mcu-flash'):
+for package in ('cosmos-klipper', 'cosmos-moonraker', 'cosmos-config', 'cosmos-addon', 'cosmos-mcu-flash'):
     listing = contents(package)
     assert '/etc/init.d/' not in listing, f'{package}: stale init script'
 
-klipper = contents('klipper')
+klipper = contents('cosmos-klipper')
 assert '/etc/klipper/config/printer.cfg' not in klipper
 assert '/etc/klipper/config/klipper-readonly/' not in klipper
 assert '/lib/systemd/system/klipper.service' in klipper
@@ -54,7 +54,7 @@ for board in ('main', 'hotend', 'bed', 'canvas'):
 assert 'canvas_rfid.py' in klipper
 assert 'canvas_filament_sensor.py' in klipper
 
-ustreamer = contents('ustreamer')
+ustreamer = contents('cosmos-ustreamer')
 assert '/usr/bin/cosmos-ustreamer' in ustreamer
 ustreamer_units = [
     line for line in ustreamer.splitlines()
@@ -63,7 +63,7 @@ ustreamer_units = [
 assert len(ustreamer_units) == 1, ustreamer_units
 assert ustreamer_units[0].endswith('./usr/lib/systemd/system/ustreamer.service')
 
-moonraker = contents('moonraker')
+moonraker = contents('cosmos-moonraker')
 assert '/lib/systemd/system/moonraker.service' in moonraker
 assert '/etc/klipper/config/moonraker.conf' in moonraker
 assert '/etc/klipper/config/moonraker-readonly/moonraker.conf' in moonraker
@@ -75,8 +75,12 @@ assert not re.search(r'/etc/klipper/config/.+\.cfg$', config, re.M)
 
 with tempfile.TemporaryDirectory(prefix='oc-board-deb-audit-') as tmp:
     root = Path(tmp)
-    for package in ('klipper', 'moonraker', 'cosmos-config', 'addon', 'cosmos-mcu-flash', 'ustreamer'):
+    for package in ('cosmos-klipper', 'cosmos-moonraker', 'cosmos-config', 'cosmos-addon', 'cosmos-mcu-flash', 'cosmos-ustreamer'):
         extract(package, root)
+
+    logs = root / 'etc/klipper/logs'
+    assert logs.is_symlink()
+    assert logs.readlink() == Path('/board-resource')
 
     readonly = (root / 'etc/klipper/config/moonraker-readonly/moonraker.conf').read_text()
     assert 'provider: systemd_cli' in readonly
@@ -100,16 +104,21 @@ with tempfile.TemporaryDirectory(prefix='oc-board-deb-audit-') as tmp:
     camera_wrapper = (root / 'usr/bin/cosmos-ustreamer').read_text()
     assert 'config-manager camera resolution' in camera_wrapper
     assert 'config-manager camera fps' in camera_wrapper
-    camera_depends = subprocess.check_output(['dpkg-deb', '-f', str(deb('ustreamer')), 'Depends'], text=True)
+    camera_depends = subprocess.check_output(['dpkg-deb', '-f', str(deb('cosmos-ustreamer')), 'Depends'], text=True)
     assert 'cosmos-config' in camera_depends
     addons = (root / 'usr/bin/addons').read_text()
     assert '"systemctl", "restart", f"{service}.service"' in addons
     assert 'INIT_DIR' not in addons
     config_depends = subprocess.check_output(['dpkg-deb', '-f', str(deb('cosmos-config')), 'Depends'], text=True)
     cosmos_depends = subprocess.check_output(['dpkg-deb', '-f', str(deb('cosmos')), 'Depends'], text=True)
-    assert 'oc-board-config-common' in config_depends
+    assert 'cosmos-config-common' in config_depends
+    assert re.search(r'(?:^|,\s*)python3(?:,|$)', config_depends)
     assert 'cosmos-klipper-config' not in config_depends
-    assert 'oc-board-config-cb2' in cosmos_depends
+    assert 'cosmos-config-cb2' in cosmos_depends
+    mcu_flash_depends = subprocess.check_output(
+        ['dpkg-deb', '-f', str(deb('cosmos-mcu-flash')), 'Depends'], text=True
+    )
+    assert 'udev' in mcu_flash_depends
 
     klipper_unit = (root / 'usr/lib/systemd/system/klipper.service').read_text()
     assert 'grumpyscreen' not in klipper_unit
@@ -150,7 +159,7 @@ with tempfile.TemporaryDirectory(prefix='oc-board-deb-audit-') as tmp:
         info = (root / 'usr/share/kalico-mcu-sim/BUILD-INFO').read_text()
         assert f'{board}_config=' in info
     klipper_control = root / 'klipper-control'
-    subprocess.check_call(['dpkg-deb', '-e', str(deb('klipper')), str(klipper_control)])
+    subprocess.check_call(['dpkg-deb', '-e', str(deb('cosmos-klipper')), str(klipper_control)])
     klipper_postinst = (klipper_control / 'postinst').read_text()
     assert_manual_simulator(klipper_postinst)
 
@@ -181,5 +190,12 @@ with tempfile.TemporaryDirectory(prefix='oc-board-deb-audit-') as tmp:
         script_text = script.read_text()
         for forbidden in ('gpioset', 'gpioget', 'psplash-write', 'platform-4101400', 'platform-4200000'):
             assert forbidden not in script_text
+
+    for package in ('cosmos-config', 'cosmos-addon', 'cosmos-klipper', 'cosmos-moonraker', 'cosmos-config-common'):
+        purge_control = root / f'{package}-purge-control'
+        subprocess.check_call(['dpkg-deb', '-e', str(deb(package)), str(purge_control)])
+        postrm = purge_control / 'postrm'
+        assert postrm.is_file(), f'{package}: missing postrm'
+        subprocess.check_call(['sh', '-n', str(postrm)])
 
 print('DEB service/config/firmware payload audit: OK')

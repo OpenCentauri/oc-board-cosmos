@@ -10,7 +10,8 @@ override_dh_auto_build:
 		LDFLAGS="-lm -L/upstream/grumpyscreen/libhv/lib -l:libhv.a -latomic -lpthread -L/upstream/grumpyscreen/wpa_supplicant/wpa_supplicant -l:libwpa_client.a -lstdc++fs"
 
 override_dh_auto_install:
-	install -d debian/grumpyscreen/usr/bin
-	install -m 0755 /upstream/grumpyscreen/build/bin/grumpyscreen debian/grumpyscreen/usr/bin/grumpyscreen
-	install -d debian/grumpyscreen/etc/init.d
-	install -m 0755 debian/grumpyscreen.init debian/grumpyscreen/etc/init.d/grumpyscreen
+	install -d debian/cosmos-grumpyscreen/usr/bin
+	install -m 0755 /upstream/grumpyscreen/build/bin/grumpyscreen debian/cosmos-grumpyscreen/usr/bin/grumpyscreen
+
+override_dh_installinit:
+	dh_installinit --name=grumpyscreen

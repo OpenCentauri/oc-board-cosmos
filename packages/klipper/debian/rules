@@ -34,30 +34,31 @@ override_dh_auto_build:
 	done
 
 override_dh_auto_install:
-	install -d debian/klipper/usr/share/klipper
-	cp -a /upstream/kalico/klippy debian/klipper/usr/share/klipper/
-	install -m 0755 /upstream/kalico/klippy/chelper/c_helper.so debian/klipper/usr/share/klipper/klippy/chelper/
-	install -m 0644 /cosmos/meta-opencentauri/recipes-apps/klipper/files/canvas_rfid.py debian/klipper/usr/share/klipper/klippy/extras/
-	install -m 0644 /cosmos/meta-opencentauri/recipes-apps/klipper/files/canvas_filament_sensor.py debian/klipper/usr/share/klipper/klippy/extras/
-	install -d debian/klipper/usr/share/klipper/config
-	install -d debian/klipper/usr/share/klipper/docs
-	install -D -m 0755 build-linux-mcu/out/klipper.elf debian/klipper/usr/libexec/kalico-linux-mcu
-	install -D -m 0755 debian/kalico-mcu-sim debian/klipper/usr/libexec/kalico-mcu-sim
-	install -D -m 0644 debian/kalico-mcu-sim.service debian/klipper/usr/lib/systemd/system/kalico-mcu-sim.service
-	install -D -m 0644 debian/kalico-mcu-sim.cfg debian/klipper/usr/share/doc/klipper/examples/kalico-mcu-sim.cfg
-	install -D -m 0644 simulator/protocol.py debian/klipper/usr/share/kalico-mcu-sim/protocol.py
-	install -D -m 0755 simulator/daemon.py debian/klipper/usr/share/kalico-mcu-sim/daemon.py
-	install -D -m 0644 debian/kalico-mcu-sim@.service debian/klipper/usr/lib/systemd/system/kalico-mcu-sim@.service
-	install -D -m 0644 debian/kalico-mcu-sim-all.cfg debian/klipper/usr/share/doc/klipper/examples/kalico-mcu-sim-all.cfg
-	install -D -m 0644 /dev/null debian/klipper/usr/share/kalico-mcu-sim/BUILD-INFO
-	printf 'kalico_revision=%s\n' "$$(git -C /upstream/kalico rev-parse HEAD)" > debian/klipper/usr/share/kalico-mcu-sim/BUILD-INFO
+	install -d debian/cosmos-klipper/usr/share/klipper
+	cp -a /upstream/kalico/klippy debian/cosmos-klipper/usr/share/klipper/
+	install -m 0755 /upstream/kalico/klippy/chelper/c_helper.so debian/cosmos-klipper/usr/share/klipper/klippy/chelper/
+	install -m 0644 /cosmos/meta-opencentauri/recipes-apps/klipper/files/canvas_rfid.py debian/cosmos-klipper/usr/share/klipper/klippy/extras/
+	install -m 0644 /cosmos/meta-opencentauri/recipes-apps/klipper/files/canvas_filament_sensor.py debian/cosmos-klipper/usr/share/klipper/klippy/extras/
+	install -d debian/cosmos-klipper/usr/share/klipper/config
+	install -d debian/cosmos-klipper/usr/share/klipper/docs
+	install -D -m 0755 build-linux-mcu/out/klipper.elf debian/cosmos-klipper/usr/libexec/kalico-linux-mcu
+	install -D -m 0755 debian/kalico-mcu-sim debian/cosmos-klipper/usr/libexec/kalico-mcu-sim
+	install -D -m 0644 debian/kalico-mcu-sim.service debian/cosmos-klipper/usr/lib/systemd/system/kalico-mcu-sim.service
+	install -D -m 0644 debian/klipper.service debian/cosmos-klipper/usr/lib/systemd/system/klipper.service
+	install -D -m 0644 debian/kalico-mcu-sim.cfg debian/cosmos-klipper/usr/share/doc/klipper/examples/kalico-mcu-sim.cfg
+	install -D -m 0644 simulator/protocol.py debian/cosmos-klipper/usr/share/kalico-mcu-sim/protocol.py
+	install -D -m 0755 simulator/daemon.py debian/cosmos-klipper/usr/share/kalico-mcu-sim/daemon.py
+	install -D -m 0644 debian/kalico-mcu-sim@.service debian/cosmos-klipper/usr/lib/systemd/system/kalico-mcu-sim@.service
+	install -D -m 0644 debian/kalico-mcu-sim-all.cfg debian/cosmos-klipper/usr/share/doc/klipper/examples/kalico-mcu-sim-all.cfg
+	install -D -m 0644 /dev/null debian/cosmos-klipper/usr/share/kalico-mcu-sim/BUILD-INFO
+	printf 'kalico_revision=%s\n' "$$(git -C /upstream/kalico rev-parse HEAD)" > debian/cosmos-klipper/usr/share/kalico-mcu-sim/BUILD-INFO
 	set -e; for board in main hotend bed canvas; do \
-		install -D -m 0644 "build-sim-$$board/out/klipper.dict" "debian/klipper/usr/share/kalico-mcu-sim/dicts/$$board.dict"; \
+		install -D -m 0644 "build-sim-$$board/out/klipper.dict" "debian/cosmos-klipper/usr/share/kalico-mcu-sim/dicts/$$board.dict"; \
 		$(SIM_CONFIG_CASE); \
-		printf '%s_config=%s\n' "$$board" "$$config" >> debian/klipper/usr/share/kalico-mcu-sim/BUILD-INFO; \
+		printf '%s_config=%s\n' "$$board" "$$config" >> debian/cosmos-klipper/usr/share/kalico-mcu-sim/BUILD-INFO; \
 	done
 
 override_dh_installsystemd:
-	dh_installsystemd -pklipper klipper.service
-	dh_installsystemd -pklipper --no-enable --no-start --no-restart-after-upgrade --no-stop-on-upgrade kalico-mcu-sim.service
-	dh_installsystemd -pklipper --no-enable --no-start --no-restart-after-upgrade --no-stop-on-upgrade kalico-mcu-sim@.service
+	dh_installsystemd -pcosmos-klipper klipper.service
+	dh_installsystemd -pcosmos-klipper --no-enable --no-start --no-restart-after-upgrade --no-stop-on-upgrade kalico-mcu-sim.service
+	dh_installsystemd -pcosmos-klipper --no-enable --no-start --no-restart-after-upgrade --no-stop-on-upgrade kalico-mcu-sim@.service

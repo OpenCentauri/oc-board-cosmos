@@ -1,0 +1,19 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+  purge)
+    if command -v ucf >/dev/null 2>&1; then
+      ucf --purge /etc/klipper/config/printer.cfg || true
+    fi
+    rm -f /etc/klipper/config/printer.cfg
+    rmdir --ignore-fail-on-non-empty \
+      /etc/klipper/config/klipper-readonly \
+      /etc/klipper/config/extras-readonly \
+      /etc/klipper/config \
+      /etc/klipper 2>/dev/null || true
+    ;;
+esac
+
+#DEBHELPER#
+exit 0

@@ -4,13 +4,13 @@
 
 COSMOS_KLIPPER = /cosmos/meta-opencentauri/recipes-apps/klipper/files
 OC_BOARD = /src/files/centauri-carbon-1-ocboard
-COMMON = debian/oc-board-config-common
-CB2 = debian/oc-board-config-cb2
+COMMON = debian/cosmos-config-common
+CB2 = debian/cosmos-config-cb2
 
 override_dh_gencontrol:
 	dh_gencontrol -- \
-		-Vklipper:Version="$(shell dpkg-deb -f /src/out/klipper_*.deb Version)" \
-		-Vafc:Version="$(shell dpkg-deb -f /src/out/afc_*.deb Version)"
+		-Vklipper:Version="$(shell dpkg-deb -f /src/out/cosmos-klipper_*.deb Version)" \
+		-Vafc:Version="$(shell dpkg-deb -f /src/out/cosmos-afc_*.deb Version)"
 
 override_dh_auto_install:
 	install -d $(COMMON)/etc/klipper/config/klipper-readonly

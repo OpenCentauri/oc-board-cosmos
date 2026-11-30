@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+  purge)
+    rm -f /board-resource/klippy.log /board-resource/klippy.log.*
+    ;;
+esac
+
+#DEBHELPER#
+exit 0

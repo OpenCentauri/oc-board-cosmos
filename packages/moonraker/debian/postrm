@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+  purge)
+    rm -f /board-resource/moonraker.log /board-resource/moonraker.log.*
+    ;;
+esac
+
+#DEBHELPER#
+exit 0

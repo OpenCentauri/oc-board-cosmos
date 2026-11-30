@@ -41,10 +41,10 @@ class BuiltOcBoardConfigTests(unittest.TestCase):
         root = pathlib.Path(cls.tmp.name)
         assert DEB_DIR is not None
         packages = pathlib.Path(DEB_DIR)
-        cls.common = cls.one(packages, "oc-board-config-common_*.deb")
-        cls.cb2 = cls.one(packages, "oc-board-config-cb2_*.deb")
-        cls.klipper = cls.one(packages, "klipper_*.deb")
-        cls.afc = cls.one(packages, "afc_*.deb")
+        cls.common = cls.one(packages, "cosmos-config-common_*.deb")
+        cls.cb2 = cls.one(packages, "cosmos-config-cb2_*.deb")
+        cls.klipper = cls.one(packages, "cosmos-klipper_*.deb")
+        cls.afc = cls.one(packages, "cosmos-afc_*.deb")
         cls.common_root = root / "common"
         cls.cb2_root = root / "cb2"
         cls.control = root / "control"
@@ -68,6 +68,22 @@ class BuiltOcBoardConfigTests(unittest.TestCase):
             raise AssertionError(f"Expected one {pattern}, got {found}")
         return found[0]
 
+    def test_all_built_packages_follow_naming_convention(self):
+        assert DEB_DIR is not None
+        packages = {}
+        for deb in pathlib.Path(DEB_DIR).glob('*.deb'):
+            name = package_field(deb, 'Package').strip()
+            packages[name] = deb
+            self.assertTrue(
+                name == 'cosmos' or name.startswith(('cosmos-', 'python3-')),
+                f'nonconforming package name: {name}',
+            )
+            self.assertTrue(deb.name.startswith(name + '_'), deb.name)
+        self.assertIn('cosmos-klipper-dbgsym', packages)
+        self.assertIn('cosmos-ustreamer-dbgsym', packages)
+        self.assertIn('python3-streaming-form-data-dbgsym', packages)
+        self.assertEqual(len(packages), 23)
+
     def test_real_package_payload_metadata_and_modes(self):
         common = payload(self.common)
         cb2 = payload(self.cb2)
@@ -83,11 +99,11 @@ class BuiltOcBoardConfigTests(unittest.TestCase):
         afc_version = package_field(self.afc, "Version").strip()
         self.assertEqual(
             package_field(self.common, "Breaks").strip(),
-            f"klipper (<< {klipper_version})",
+            f"cosmos-klipper (<< {klipper_version})",
         )
         self.assertEqual(
             package_field(self.cb2, "Breaks").strip(),
-            f"afc (<< {afc_version})",
+            f"cosmos-afc (<< {afc_version})",
         )
         for old, new in ((f"{klipper_version}~old", klipper_version),
                          (f"{afc_version}~old", afc_version)):
@@ -96,7 +112,7 @@ class BuiltOcBoardConfigTests(unittest.TestCase):
                 ["dpkg", "--compare-versions", new, "lt", new]
             ).returncode, 1)
         self.assertIn("ucf", package_field(self.common, "Depends"))
-        self.assertIn("afc", package_field(self.cb2, "Depends"))
+        self.assertIn("cosmos-afc", package_field(self.cb2, "Depends"))
         run("visudo", "-cf", str(self.cb2_root / "etc/sudoers.d/oc-board-config-cb2"))
         run("sh", "-n", str(self.control / "postinst"))
 
@@ -114,7 +130,9 @@ class BuiltOcBoardConfigTests(unittest.TestCase):
         env["DEBIAN_FRONTEND"] = "noninteractive"
         run("ucf", "--debconf-ok", str(changed), str(live), env=env)
         self.assertEqual(live.read_text(), local)
-        self.assertFalse((self.control / "postrm").exists())
+        postrm = (self.control / "postrm").read_text()
+        self.assertIn("purge)", postrm)
+        self.assertIn("ucf --purge", postrm)
 
     def test_extracted_config_parses_with_canvas_off_and_on(self):
         parse_config = pathlib.Path(self.tmp.name) / "parse-config"

@@ -1,0 +1,15 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+  purge)
+    rm -f /etc/klipper/config/moonraker-readonly/addons.conf
+    rmdir --ignore-fail-on-non-empty \
+      /etc/klipper/config/moonraker-readonly \
+      /etc/klipper/config \
+      /etc/klipper 2>/dev/null || true
+    ;;
+esac
+
+#DEBHELPER#
+exit 0

@@ -20,6 +20,9 @@ class ServicePackagingTests(unittest.TestCase):
         self.assertIn('cosmos-klipper-prestart', unit)
         self.assertIn('canvas_rfid.py', rules)
         self.assertIn('canvas_filament_sensor.py', rules)
+        self.assertIn('debian/klipper.service debian/cosmos-klipper/usr/lib/systemd/system/klipper.service', rules)
+        self.assertIn('dh_installsystemd -pcosmos-klipper', rules)
+        self.assertNotIn('dh_installsystemd -pklipper', rules)
         self.assertNotIn('/etc/init.d', rules)
         self.assertNotIn('klipper-readonly', rules)
         self.assertNotIn('config/printer.cfg', rules)
@@ -36,16 +39,20 @@ class ServicePackagingTests(unittest.TestCase):
         self.assertIn('cosmos-moonraker-prestart', unit)
         self.assertIn('s/provider: sysvinit/provider: systemd_cli/', rules)
         self.assertIn('web_client: /etc/webui', rules)
-        self.assertIn('addon', control)
-        self.assertIn('fluidd', control)
+        self.assertIn('debian/moonraker.service debian/cosmos-moonraker/usr/lib/systemd/system/moonraker.service', rules)
+        self.assertIn('dh_installsystemd -pcosmos-moonraker moonraker.service', rules)
+        self.assertIn('cosmos-addon', control)
+        self.assertIn('cosmos-fluidd', control)
         self.assertNotIn('/etc/init.d', rules)
 
     def test_ustreamer_service_has_one_usrmerged_unit_path(self):
         rules = read('packages/ustreamer/debian/rules')
         unit = read('packages/ustreamer/debian/ustreamer.service')
         control = read('packages/ustreamer/debian/control')
-        wrapper = read('packages/ustreamer/debian/cosmos-ustreamer')
+        wrapper = read('packages/ustreamer/debian/ustreamer-wrapper')
         self.assertNotIn('debian/ustreamer/lib/systemd/system', rules)
+        self.assertIn('debian/ustreamer.service debian/cosmos-ustreamer/usr/lib/systemd/system/ustreamer.service', rules)
+        self.assertIn('dh_installsystemd -pcosmos-ustreamer ustreamer.service', rules)
         self.assertIn('ExecStart=/usr/bin/cosmos-ustreamer', unit)
         self.assertIn('cosmos-config', control)
         self.assertIn('config-manager camera resolution', wrapper)
@@ -103,10 +110,62 @@ class ServicePackagingTests(unittest.TestCase):
         self.assertIn('libnewlib-arm-none-eabi', dockerfile)
         self.assertIn('binutils-arm-none-eabi', dockerfile)
         self.assertIn('cosmos-mcu-flash', cosmos)
-        self.assertIn('oc-board-config-cb2', cosmos)
+        self.assertIn('cosmos-config-cb2', cosmos)
         config_control = read('packages/cosmos-config/debian/control')
-        self.assertIn('oc-board-config-common', config_control)
+        self.assertIn('cosmos-config-common', config_control)
+        self.assertIn('python3', config_control)
         self.assertNotIn('cosmos-klipper-config', config_control)
+        grumpy_rules = read('packages/grumpyscreen/debian/rules')
+        self.assertIn('dh_installinit --name=grumpyscreen', grumpy_rules)
+        self.assertTrue((ROOT / 'packages/grumpyscreen/debian/cosmos-grumpyscreen.grumpyscreen.init').is_file())
+
+    def test_binary_package_names_follow_convention(self):
+        expected = {
+            'cosmos', 'cosmos-config', 'cosmos-mcu-flash',
+            'cosmos-addon', 'cosmos-afc', 'cosmos-flashtool',
+            'cosmos-fluidd', 'cosmos-grumpyscreen', 'cosmos-klipper',
+            'cosmos-mainsail', 'cosmos-mcu-flasher', 'cosmos-moonraker',
+            'cosmos-config-common', 'cosmos-config-cb2',
+            'cosmos-tmc-autotune', 'cosmos-ustreamer',
+            'python3-apprise', 'python3-inotify-simple',
+            'python3-preprocess-cancellation', 'python3-streaming-form-data',
+        }
+        actual = set()
+        for control in sorted((ROOT / 'packages').glob('*/debian/control')):
+            for line in control.read_text().splitlines():
+                if line.startswith('Package: '):
+                    actual.add(line.removeprefix('Package: ').strip())
+        self.assertEqual(actual, expected)
+        for package in actual:
+            self.assertTrue(
+                package == 'cosmos' or package.startswith(('cosmos-', 'python3-')),
+                package,
+            )
+
+    def test_purge_maintainer_scripts(self):
+        scripts = {
+            'packages/cosmos-config/debian/postrm',
+            'packages/addon/debian/postrm',
+            'packages/klipper/debian/postrm',
+            'packages/moonraker/debian/postrm',
+            'packages/oc-board-config/debian/cosmos-config-common.postrm',
+        }
+        for name in scripts:
+            with self.subTest(package=name):
+                path = ROOT / name
+                self.assertTrue(path.is_file(), name)
+                text = path.read_text()
+                self.assertIn('purge)', text)
+                self.assertIn('#DEBHELPER#', text)
+        for name in ('klipper', 'moonraker'):
+            self.assertNotIn(
+                'rmdir --ignore-fail-on-non-empty /board-resource',
+                read(f'packages/{name}/debian/postrm'),
+            )
+        self.assertIn(
+            'ln -s /board-resource debian/cosmos-moonraker/etc/klipper/logs',
+            read('packages/moonraker/debian/rules'),
+        )
 
     def test_firmware_is_oc_board_and_gated(self):
         rules = read('packages/cosmos-mcu-flash/debian/rules')

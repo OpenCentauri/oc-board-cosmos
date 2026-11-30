@@ -5,7 +5,7 @@ Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
 Build-Depends: debhelper-compat (= 13), quilt
 Standards-Version: 4.7.0
 
-Package: moonraker
+Package: cosmos-moonraker
 Architecture: all
 Depends: ${misc:Depends}, python3, python3-tornado, python3-serial,
  python3-serial-asyncio, python3-pil, python3-streaming-form-data,
@@ -14,5 +14,5 @@ Depends: ${misc:Depends}, python3, python3-tornado, python3-serial,
  python3-jinja2, python3-dbus-fast, python3-apprise, python3-ldap3,
  python3-periphery, python3-importlib-metadata, python3-zipp,
  python3-smart-open, python3-msgspec, python3-uvloop, python3-aiofiles,
- curl, klipper, cosmos-config, addon, fluidd
+ curl, cosmos-klipper, cosmos-config, cosmos-addon, cosmos-fluidd
 Description: Moonraker API server with OpenCentauri patches

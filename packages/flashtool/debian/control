@@ -5,7 +5,7 @@ Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
 Build-Depends: debhelper-compat (= 13), python3, python3-serial
 Standards-Version: 4.7.0
 
-Package: flashtool
+Package: cosmos-flashtool
 Architecture: all
 Depends: ${misc:Depends}, python3, python3-serial
 Description: Katapult MCU firmware flashing utility

@@ -2,14 +2,22 @@
 set -euo pipefail
 
 config_deb=$(find /src/out -maxdepth 1 -name 'cosmos-config_*.deb' -print -quit)
-addon_deb=$(find /src/out -maxdepth 1 -name 'addon_*.deb' -print -quit)
-ustreamer_deb=$(find /src/out -maxdepth 1 -name 'ustreamer_*.deb' -print -quit)
+addon_deb=$(find /src/out -maxdepth 1 -name 'cosmos-addon_*.deb' -print -quit)
+ustreamer_deb=$(find /src/out -maxdepth 1 -name 'cosmos-ustreamer_*.deb' -print -quit)
+moonraker_deb=$(find /src/out -maxdepth 1 -name 'cosmos-moonraker_*.deb' -print -quit)
+klipper_deb=$(find /src/out -maxdepth 1 -name 'cosmos-klipper_*.deb' -print -quit)
+common_deb=$(find /src/out -maxdepth 1 -name 'cosmos-config-common_*.deb' -print -quit)
 test -n "$config_deb"
 test -n "$addon_deb"
 test -n "$ustreamer_deb"
+test -n "$moonraker_deb"
+test -n "$klipper_deb"
+test -n "$common_deb"
 dpkg -x "$config_deb" /
 dpkg -x "$addon_deb" /
 dpkg -x "$ustreamer_deb" /
+dpkg -x "$moonraker_deb" /
+test "$(readlink /etc/klipper/logs)" = /board-resource
 
 mkdir -p /etc/klipper/config/klipper-readonly
 mkdir -p /etc/klipper/config/extras-readonly
@@ -157,3 +165,73 @@ assert 'Invalid value' in Path('/tmp/camera-invalid.err').read_text()
 print('Invalid camera value fallback: OK')
 PY
 printf '%s\n' 'Cosmos config, Canvas toggle, Fluidd selection, camera settings, and addon init: OK'
+
+# Exercise the actual built maintainer scripts, including missing-file purge reruns.
+rm -rf /tmp/purge-controls
+for name in config addon klipper moonraker common; do
+  mkdir -p "/tmp/purge-controls/$name"
+done
+dpkg-deb -e "$config_deb" /tmp/purge-controls/config
+dpkg-deb -e "$addon_deb" /tmp/purge-controls/addon
+dpkg-deb -e "$klipper_deb" /tmp/purge-controls/klipper
+dpkg-deb -e "$moonraker_deb" /tmp/purge-controls/moonraker
+dpkg-deb -e "$common_deb" /tmp/purge-controls/common
+
+mkdir -p /etc/klipper/plugins /etc/klipper/database /user-resource/gcodes /board-resource
+printf '%s\n' log > /board-resource/klippy.log
+printf '%s\n' log > /board-resource/klippy.log.1
+printf '%s\n' log > /board-resource/moonraker.log
+printf '%s\n' log > /board-resource/moonraker.log.2.gz
+printf '%s\n' keep > /user-resource/gcodes/keep.gcode
+printf '%s\n' keep > /etc/klipper/plugins/keep
+printf '%s\n' keep > /etc/klipper/database/keep
+
+for control in config addon klipper moonraker common; do
+  sh "/tmp/purge-controls/$control/postrm" remove
+done
+for path in \
+  /etc/klipper/config/cosmos.conf \
+  /etc/klipper/config/printer.cfg \
+  /etc/klipper/config/klipper-readonly/_vars.cfg \
+  /etc/klipper/config/klipper-readonly/zextras.cfg \
+  /etc/klipper/config/moonraker-readonly/zupdate.conf \
+  /etc/klipper/config/moonraker-readonly/addons.conf \
+  /etc/klipper-config.ver \
+  /board-resource/klippy.log /board-resource/moonraker.log; do
+  test -f "$path"
+done
+test -L /etc/klipper/gcodes
+test -L /etc/webui
+test -L /etc/klipper/logs
+
+for _ in 1 2; do
+  for control in config addon klipper moonraker common; do
+    sh "/tmp/purge-controls/$control/postrm" purge
+  done
+done
+
+for path in \
+  /etc/klipper/config/cosmos.conf \
+  /etc/klipper/config/printer.cfg \
+  /etc/klipper/config/klipper-readonly/_vars.cfg \
+  /etc/klipper/config/klipper-readonly/zextras.cfg \
+  /etc/klipper/config/moonraker-readonly/zupdate.conf \
+  /etc/klipper/config/moonraker-readonly/addons.conf \
+  /etc/klipper-config.ver; do
+  test ! -e "$path"
+done
+test ! -e /etc/klipper/config/config-backups
+test ! -L /etc/klipper/gcodes
+test ! -L /etc/webui
+test -d /board-resource
+test -z "$(find /board-resource -maxdepth 1 -name 'klippy.log*' -print -quit)"
+test -z "$(find /board-resource -maxdepth 1 -name 'moonraker.log*' -print -quit)"
+test -f /user-resource/gcodes/keep.gcode
+test -f /etc/klipper/plugins/keep
+test -f /etc/klipper/database/keep
+
+# A user replacement is not a package-owned symlink and must survive purge.
+ln -s /user-resource /etc/klipper/gcodes
+sh /tmp/purge-controls/config/postrm purge
+test "$(readlink /etc/klipper/gcodes)" = /user-resource
+printf '%s\n' 'Normal remove preservation and idempotent purge cleanup: OK'

@@ -53,7 +53,7 @@ class ProtocolTests(unittest.TestCase):
             path = Path(override) / f'{board}.dict'
             self.assertTrue(path.is_file(), path)
             return path
-        packages = list((ROOT / 'out').glob('klipper_*.deb'))
+        packages = list((ROOT / 'out').glob('cosmos-klipper_*.deb'))
         if not packages:
             self.skipTest('run after the arm64 package build')
         package = max(packages, key=lambda item: item.stat().st_mtime)

@@ -47,10 +47,10 @@ class CosmosAddonTests(unittest.TestCase):
         tmc_rules = (ROOT / "packages/tmc-autotune/debian/rules").read_text()
 
         self.assertIn("Architecture: all", afc_control)
-        self.assertIn("Depends: ${misc:Depends}, klipper, python3", afc_control)
+        self.assertIn("Depends: ${misc:Depends}, cosmos-klipper, python3", afc_control)
         self.assertIn("Architecture: all", tmc_control)
-        self.assertIn("Depends: ${misc:Depends}, klipper, python3", tmc_control)
-        self.assertIn("Depends: klipper, afc, tmc-autotune", cosmos_control)
+        self.assertIn("Depends: ${misc:Depends}, cosmos-klipper, python3", tmc_control)
+        self.assertIn("Depends: cosmos-klipper, cosmos-afc, cosmos-tmc-autotune", cosmos_control)
 
         self.assertIn("/usr/share/klipper/klippy/extras", afc_rules)
         self.assertIn("! -name '__init__.py'", afc_rules)

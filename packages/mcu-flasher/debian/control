@@ -5,7 +5,7 @@ Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
 Build-Depends: debhelper-compat (= 13), cargo, rustc, pkg-config, libudev-dev
 Standards-Version: 4.7.0
 
-Package: mcu-flasher
+Package: cosmos-mcu-flasher
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends}
 Description: OpenCentauri MCU bootloader flashing tool
