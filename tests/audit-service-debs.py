@@ -170,15 +170,17 @@ with tempfile.TemporaryDirectory(prefix='oc-board-deb-audit-') as tmp:
     for forbidden in ('deb-systemd-invoke start', 'deb-systemd-invoke restart', 'deb-systemd-invoke try-restart'):
         assert forbidden not in postinst
 
-    for board in ('bed', 'toolhead', 'canvas'):
+    for board in ('bed', 'toolhead', 'canvas', 'main'):
         firmware = root / f'usr/lib/firmware/klipper-{board}.bin'
-        deployer = root / f'usr/lib/firmware/katapult-deployer-{board}.bin'
         version = root / f'usr/lib/firmware/klipper-{board}.bin.ver'
+        assert firmware.stat().st_size > 0
+        assert re.fullmatch(r'[0-9a-f]{40}-r20\n', version.read_text())
+
+    for board in ('bed', 'toolhead', 'canvas'):
+        deployer = root / f'usr/lib/firmware/katapult-deployer-{board}.bin'
         unit = root / f'usr/lib/systemd/system/klipper-firmware-{board}.service'
         script = root / f'usr/libexec/cosmos-mcu-flash/klipper-firmware-{board}'
-        assert firmware.stat().st_size > 0
         assert deployer.stat().st_size > 0
-        assert re.fullmatch(r'[0-9a-f]{40}-r20\n', version.read_text())
         assert unit.is_file()
         unit_text = unit.read_text()
         assert 'After=local-fs.target' in unit_text
@@ -190,6 +192,10 @@ with tempfile.TemporaryDirectory(prefix='oc-board-deb-audit-') as tmp:
         script_text = script.read_text()
         for forbidden in ('gpioset', 'gpioget', 'psplash-write', 'platform-4101400', 'platform-4200000'):
             assert forbidden not in script_text
+
+    assert not (root / 'usr/lib/firmware/katapult-deployer-main.bin').exists()
+    assert not (root / 'usr/lib/systemd/system/klipper-firmware-main.service').exists()
+    assert not (root / 'usr/libexec/cosmos-mcu-flash/klipper-firmware-main').exists()
 
     for package in ('cosmos-config', 'cosmos-addon', 'cosmos-klipper', 'cosmos-moonraker', 'cosmos-config-common'):
         purge_control = root / f'{package}-purge-control'

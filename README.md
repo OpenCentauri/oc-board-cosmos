@@ -17,7 +17,7 @@ This repository checks out [OpenCentauri/cosmos](https://github.com/OpenCentauri
 | `cosmos-tmc-autotune` | TMC stepper autotuning extra and motor database. |
 | `cosmos-addon` | Cosmos addon manager with systemd service restarts. |
 | `cosmos-config` | `cosmos.conf` manager, generated fragments, and daemon prestart helpers. |
-| `cosmos-mcu-flash` | Prebuilt CC1 bed/toolhead/Canvas Kalico and Katapult payloads with gated flash units. |
+| `cosmos-mcu-flash` | Prebuilt CC1 bed/toolhead/Canvas Kalico + Katapult payloads and STM32H723 main Kalico firmware with gated flash units for the three bootloader-equipped MCUs. |
 | `cosmos-mcu-flasher` | MCU flashing utility. |
 | `cosmos-flashtool` | Auxiliary flash utility. |
 | `cosmos-ustreamer` | Camera streamer and native systemd service. |
@@ -30,6 +30,8 @@ Cosmos applications, services, and configuration packages use the `cosmos-` pref
 `cosmos-config` intentionally depends on the separately maintained `cosmos-config-common` package. The `cosmos` metapackage selects `cosmos-config-cb2` for the tested BTT CB2 host. Together they provide `printer.cfg` and the static readonly configuration under `/etc/klipper/config`; this repository does not generate those static files.
 
 Firmware units are enabled at boot but never started or restarted by package installation or upgrade. Flashing requires an `/etc/mcu-flash-enable` file and the expected device. OC-board Katapult entry is not solved yet; the scripts retain the existing fallback flow without the unsupported stock GPIO operations.
+
+The STM32H723 main MCU ships as `/usr/lib/firmware/klipper-main.bin` from a 12 MHz crystal, PA11/PA12 USB, no-bootloader configuration. It has no Katapult deployer or flash unit yet; the firmware must be loaded externally until a bootloader is added.
 
 Python dependencies are declared on the packages that consume them:
 `cosmos-klipper`, `cosmos-afc`, `cosmos-tmc-autotune`, and `cosmos-moonraker`. Moonraker also declares `curl`, because the

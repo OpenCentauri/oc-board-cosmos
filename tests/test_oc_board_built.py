@@ -11,6 +11,7 @@ import unittest
 
 DEB_DIR = os.environ.get("OC_BOARD_DEB_DIR")
 COSMOS = pathlib.Path(os.environ.get("COSMOS_ROOT", "/cosmos/meta-opencentauri"))
+MAIN_FIRMWARE_CONFIG = COSMOS / "recipes-apps/klipper/files/centauri-carbon-1/config.main"
 KALICO = pathlib.Path(os.environ.get("KALICO_ROOT", "/upstream/kalico"))
 
 
@@ -177,6 +178,26 @@ class BuiltOcBoardConfigTests(unittest.TestCase):
         self.assertTrue(on.has_section("mcu canvas"))
         self.assertTrue(on.get("mcu canvas", "serial").endswith("0:1.2:1.0"))
         self.assertFalse(on.has_section("filament_switch_sensor filament_sensor"))
+
+
+@unittest.skipUnless(MAIN_FIRMWARE_CONFIG.is_file(), "Cosmos main firmware config unavailable")
+class MainFirmwareConfigTests(unittest.TestCase):
+    def test_stm32h723_usb_without_bootloader(self):
+        config = {}
+        for line in MAIN_FIRMWARE_CONFIG.read_text().splitlines():
+            if line.startswith("CONFIG_") and "=" in line:
+                key, value = line.split("=", 1)
+                config[key] = value
+        self.assertEqual(config["CONFIG_MCU"], '"stm32h723xx"')
+        self.assertEqual(config["CONFIG_CLOCK_FREQ"], "520000000")
+        self.assertEqual(config["CONFIG_CLOCK_REF_FREQ"], "12000000")
+        self.assertEqual(config["CONFIG_STM32_CLOCK_REF_12M"], "y")
+        self.assertNotIn("CONFIG_STM32_CLOCK_REF_25M", config)
+        self.assertEqual(config["CONFIG_STM32_USB_PA11_PA12"], "y")
+        self.assertEqual(config["CONFIG_STM32_FLASH_START_0000"], "y")
+        self.assertEqual(config["CONFIG_FLASH_APPLICATION_ADDRESS"], "0x8000000")
+        self.assertEqual(config["CONFIG_INITIAL_PINS"], '""')
+        self.assertNotIn("CONFIG_STM32_FLASH_START_20000", config)
 
 
 if __name__ == "__main__":

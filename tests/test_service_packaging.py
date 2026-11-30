@@ -174,8 +174,12 @@ class ServicePackagingTests(unittest.TestCase):
         self.assertIn('usr/lib/systemd/system', read('packages/cosmos-mcu-flash/debian/install'))
         self.assertIn('dh_installsystemd --no-start --no-restart-after-upgrade --no-stop-on-upgrade', rules)
         self.assertEqual(rules.count('olddefconfig'), 2)
+        self.assertIn('for board in bed toolhead canvas main; do', rules)
+        self.assertIn('config.$$board', rules)
         self.assertNotIn('"build-kalico-$$board" defconfig', rules)
         self.assertNotIn('"build-katapult-$$board" defconfig', rules)
+        self.assertNotIn('config.main', rules)
+        self.assertNotIn('klipper-firmware-main', rules)
         for board in ('bed', 'toolhead', 'canvas'):
             unit = read(f'packages/cosmos-mcu-flash/debian/units/klipper-firmware-{board}.service')
             script = read(f'packages/cosmos-mcu-flash/debian/scripts/klipper-firmware-{board}')

@@ -9,5 +9,6 @@ Package: cosmos-mcu-flash
 Architecture: all
 Depends: ${misc:Depends}, cosmos-mcu-flasher, cosmos-flashtool, udev, cosmos-config
 Description: CC1 MCU firmware and gated flashing services
- Kalico bed, toolhead, and Canvas firmware with Katapult deployers and
- OpenCentauri-board update services.
+ Kalico bed, toolhead, Canvas, and STM32H723 main firmware. Katapult
+ deployers and OpenCentauri-board update services cover bed, toolhead, and
+ Canvas; the main MCU has no bootloader payload yet.
