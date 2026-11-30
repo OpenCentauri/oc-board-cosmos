@@ -1,0 +1,420 @@
+Package: cosmos-addon
+Architecture: all
+Version: 0.1+nightly.24.gitcc679e1e226e~trixie1
+Priority: optional
+Section: misc
+Source: addon
+Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
+Installed-Size: 17
+Depends: python3, git
+Filename: ./cosmos-addon_0.1+nightly.24.gitcc679e1e226e~trixie1_all.deb
+Size: 3932
+MD5sum: 78fe7c8c2078a42f72e2139c295685be
+SHA1: c71278ef6f3611aa41f9e8aaec5522c4c503465f
+SHA256: 5d3eae9de6120603198e44f9308585c23e369e8c2f2eb4d8582e74e8102c6544
+SHA512: d3744b2de6b3758d3d5384c562d3d6dc47fcd9d9f38c6b43e65d351b9e7a9f95609e51db3a8476486eebc94f4d0c7fcb5727c0685e8942be3178134cfb2930ce
+Description: Cosmos addon manager
+ Installs and removes Klipper addons and manages Moonraker update configuration.
+
+Package: cosmos-afc
+Architecture: all
+Version: 0.1+nightly.24.gitcc679e1e226e~trixie1
+Priority: optional
+Section: misc
+Source: afc
+Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
+Installed-Size: 1973
+Depends: cosmos-klipper, python3
+Filename: ./cosmos-afc_0.1+nightly.24.gitcc679e1e226e~trixie1_all.deb
+Size: 335860
+MD5sum: 568ece48edc1ae25574620b18cabd5c0
+SHA1: 596b8e75fd5b2754da7fe3c9619a18d69bc9c6c3
+SHA256: bfee75e6a608554e3c1f1441227f98916058420a58112e30b23c6f5c96585e28
+SHA512: 71c84be9e1f45fccb0119134f9ac13f6b8f423144f270aad6583c453c18a0abe3194bf3a59750ebf31243bf2f6735ed264227f885114ed3d968a088ba2ad5bc0
+Description: AFC Klipper Add-On extras
+ Automated Filament Changer extras for Klipper, pinned from the selected
+ OpenCentauri Cosmos checkout. Does not modify the active printer
+ configuration or enable AFC automatically.
+
+Package: cosmos-config-cb2
+Architecture: all
+Version: 26.10.1+nightly.24.gitcc679e1e226e~trixie1
+Priority: optional
+Section: misc
+Source: oc-board-config
+Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
+Installed-Size: 20
+Provides: cosmos-config-host
+Depends: cosmos-config-common, cosmos-afc, sudo
+Conflicts: cosmos-config-host
+Breaks: cosmos-afc (<< 0.1+nightly.24.gitcc679e1e226e~trixie1)
+Replaces: cosmos-afc, cosmos-config-host
+Filename: ./cosmos-config-cb2_26.10.1+nightly.24.gitcc679e1e226e~trixie1_all.deb
+Size: 2532
+MD5sum: 404b9502d75757c5bd293ae692e12665
+SHA1: c86075106fec5ab13084535a143b52d45d163fbe
+SHA256: 6908a1f5093714e96e392ff482aa4a81dc43beb782ffdc0fb8f93c677c8a109c
+SHA512: 99e9a36622d807d0a31d9fd31dacb9c0dd763c3500553dd53a3de4a09dfad1896e1f357cce201a2fb805dc4c698ffe0287ff13055e1b2127fe028650c5f5b1aa
+Description: BTT CB2 host integration for OC board Klipper configuration
+ Device paths, optional Canvas integration, and the manual USB recovery
+ helper for the BigTreeTech CB2. Only one host configuration may be installed.
+
+Package: cosmos-config-common
+Architecture: all
+Version: 26.10.1+nightly.24.gitcc679e1e226e~trixie1
+Priority: optional
+Section: misc
+Source: oc-board-config
+Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
+Installed-Size: 122
+Depends: ucf
+Breaks: cosmos-klipper (<< 2026.02.00+nightly.24.gitcc679e1e226e~trixie1)
+Replaces: cosmos-klipper
+Filename: ./cosmos-config-common_26.10.1+nightly.24.gitcc679e1e226e~trixie1_all.deb
+Size: 21532
+MD5sum: 191506265d31fadba8169f3a31ef238f
+SHA1: f8d32cc24fee7a1bf36436485f8c3b82df1b356c
+SHA256: 0d3cafcdf2e6ffd859ecf22b3cf9dbe83581c558f034b61da5d9c65f512ed464
+SHA512: a56493d0dcb98e36fc0d9a6b434274e1b54e2f8d76f8be56d80df543ea702980d85862b009550915e38f4e36e5e9014f3764700d6fe04c14484a5f6631f6d6b9
+Description: Shared CC1 OpenCentauri board Klipper configuration
+ Static printer and read-only configuration for a Centauri Carbon 1 using
+ the OpenCentauri board. This package is independent of the host SBC.
+
+Package: cosmos-config
+Architecture: all
+Version: 0.1+nightly.24.gitcc679e1e226e~trixie1
+Priority: optional
+Section: misc
+Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
+Installed-Size: 26
+Depends: python3, cosmos-config-common
+Filename: ./cosmos-config_0.1+nightly.24.gitcc679e1e226e~trixie1_all.deb
+Size: 5816
+MD5sum: 88db8ab86c306dacb30c3a6121ac38b5
+SHA1: 7b6bdaf35829249e36ae807d9e14459f6c957994
+SHA256: 069d73dd3818413b983f03ec8ec41cdf461a61f50abbca450c568f001c70d755
+SHA512: 4a33f5fb8b8268fed197b7161cde5cce9f2630cbebc934e91257d832a56bd821984bc70400c2795a367015d4bd3356925913652ce9f072258c1e7ea99fdd3446
+Description: Cosmos configuration manager and startup helpers
+ Applies cosmos.conf using the OpenCentauri Cosmos configuration generator.
+
+Package: cosmos-flashtool
+Architecture: all
+Version: 1.0.0+nightly.24.gitcc679e1e226e~trixie1
+Priority: optional
+Section: electronics
+Source: flashtool
+Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
+Installed-Size: 87
+Depends: python3, python3-serial
+Filename: ./cosmos-flashtool_1.0.0+nightly.24.gitcc679e1e226e~trixie1_all.deb
+Size: 22860
+MD5sum: 98adaafbd24f8029a3aa167123c1dce4
+SHA1: 073252d5395cde19573d9bc69ba1c3e2b19bebb2
+SHA256: 01947de47f5f60190a72fd1602403740a71452754a63ac8a2205f43bbb34d84e
+SHA512: ead83f2a3e8ec94abc89bedbb58aee7e978ddf0355a251941c22d5fba1e7b996a32b82e1eeabc989e74c24a962640ad9e1a61aaba4426c1f68d28616a53b86fa
+Description: Katapult MCU firmware flashing utility
+ Python tool for flashing firmware through the Katapult bootloader.
+
+Package: cosmos-fluidd
+Architecture: all
+Version: 1.38.1+nightly.24.gitcc679e1e226e~trixie1
+Priority: optional
+Section: web
+Source: fluidd
+Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
+Installed-Size: 12843
+Filename: ./cosmos-fluidd_1.38.1+nightly.24.gitcc679e1e226e~trixie1_all.deb
+Size: 3354688
+MD5sum: 3e0e8402f0e35be44249ba3e0ef0820d
+SHA1: 215c8d0d2143630ca5e108d5233683b4956550a3
+SHA256: 92d48dd69f82c00600d1cc37557eab466656d3b1ea96ec6c6c7797035eef068c
+SHA512: e9fe3428fa60414a80b7398f4bce5f738148d0610b32a5c5ef8deb83cee7038f263616fd702c03f07c0488e1143fe554667dbf41efabfe05bfac4df16f33edf0
+Description: Fluidd web interface
+
+Package: cosmos-grumpyscreen
+Architecture: arm64
+Version: 2.0.0+nightly.24.gitcc679e1e226e~trixie1
+Priority: optional
+Section: misc
+Source: grumpyscreen
+Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
+Installed-Size: 3160
+Depends: libc6 (>= 2.38), libgcc-s1 (>= 4.5), libstdc++6 (>= 14), cosmos-klipper, cosmos-moonraker
+Filename: ./cosmos-grumpyscreen_2.0.0+nightly.24.gitcc679e1e226e~trixie1_arm64.deb
+Size: 865636
+MD5sum: 4d6e532dd5d927afa452892e74864671
+SHA1: 1d49dafaecf65d086f9af403552d083307cd23f5
+SHA256: 84682271220fd129be1dcdf8f71c861ae41728aa9d1552ae2383e9aa9be181d9
+SHA512: 39e4614e32a7ed6701854ba330e241318de63304a57bf500da1216e0895aa222d767267ac20e33a7aee2a8e3956c0f1e00f7c1b8cc3d064e3e2ab663f5ff2a6c
+Description: GrumpyScreen touch UI
+ Native LVGL UI built at the revision pinned by Cosmos.
+
+Package: cosmos-klipper-dbgsym
+Architecture: arm64
+Version: 2026.02.00+nightly.24.gitcc679e1e226e~trixie1
+Auto-Built-Package: debug-symbols
+Priority: optional
+Section: debug
+Source: klipper
+Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
+Installed-Size: 533
+Depends: cosmos-klipper (= 2026.02.00+nightly.24.gitcc679e1e226e~trixie1)
+Filename: ./cosmos-klipper-dbgsym_2026.02.00+nightly.24.gitcc679e1e226e~trixie1_arm64.deb
+Size: 249244
+MD5sum: fba74e519336818a3ff133f4c1d4d285
+SHA1: 69889e043fe83547c4e487172b000d78be796bef
+SHA256: 822aa17c049800d5311de8628d705a3a7b31dc7dea2e0cd148d55a0b9e28ac32
+SHA512: a7a6dfc0667496ceee6ee06672e9301247e35c6e8ffd8b681225dedc6d2f87cd5fd5e97be2f2a083ea45759e5bf2716186bf74e16a79940a9ed5c27109ddf8a7
+Description: debug symbols for cosmos-klipper
+Build-Ids: b7a17219574390a97512043532ff67f7b2f7b5b5 f8e0d15c704bbb2d1a6cb6f4a1396bd76e250000
+
+Package: cosmos-klipper
+Architecture: arm64
+Version: 2026.02.00+nightly.24.gitcc679e1e226e~trixie1
+Priority: optional
+Section: misc
+Source: klipper
+Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
+Installed-Size: 3179
+Depends: libc6 (>= 2.34), python3, python3-cffi, python3-greenlet, python3-jinja2, python3-markupsafe, python3-serial, python3-numpy, python3-can, python3-msgspec, cosmos-config, util-linux
+Filename: ./cosmos-klipper_2026.02.00+nightly.24.gitcc679e1e226e~trixie1_arm64.deb
+Size: 493180
+MD5sum: 8b9b764d1a106a9fbb0467a1b1b1dec1
+SHA1: af876a43b2f629adbb46b4d27a3f5886c67e50ed
+SHA256: 1de7db81a29a4122da99300451863312a13566a7b02ef25b5e77a7b8e4fc282d
+SHA512: d56b9faf82c61a245158f9bf4d7521bffe5aa44f6f1d5cb4cc7b49f2f3d3e290ba3a6afcd29530266001cc64d81aea9bb91c0089729b3fa15232eeb04920e77f
+Description: Kalico 3D printer host
+ Host-side Kalico firmware from OpenCentauri Cosmos, installed as cosmos-klipper.
+
+Package: cosmos-mainsail
+Architecture: all
+Version: 2.19.0+nightly.24.gitcc679e1e226e~trixie1
+Priority: optional
+Section: web
+Source: mainsail
+Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
+Installed-Size: 9856
+Filename: ./cosmos-mainsail_2.19.0+nightly.24.gitcc679e1e226e~trixie1_all.deb
+Size: 2421916
+MD5sum: 278d71c5a17877f5fe880bf21e357039
+SHA1: 2a08e08618e62575a5c5f1f23456aba448854eb4
+SHA256: 023294d0339ca0f5571e1f8ec26f3b3b875dba418650824e3f219cc3f75d0233
+SHA512: b57487dea3e5b548281b73df28573d56b303dc68ecd6aff63afb59acd0202dc23d332753f2cee74d50973de195234c6394c969dbeddd9f7e2ff708d9e324ceee
+Description: Mainsail web interface
+
+Package: cosmos-mcu-flash
+Architecture: all
+Version: 2026.02.00+nightly.24.gitcc679e1e226e~trixie1
+Priority: optional
+Section: electronics
+Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
+Installed-Size: 189
+Depends: cosmos-mcu-flasher, cosmos-flashtool, udev, cosmos-config
+Filename: ./cosmos-mcu-flash_2026.02.00+nightly.24.gitcc679e1e226e~trixie1_all.deb
+Size: 56112
+MD5sum: fb7180d1aa981933970e93e8919c9419
+SHA1: 632458c5f874daefc0636fbfeb3fb57267057fac
+SHA256: 70e7d85507ec25555d942cd64de42557b4eba79660a7c0833f2b650ebb91f516
+SHA512: a5ec51c8088953cb011a3459842e8ec4013b94f7e4c22c59c934b133572e98648e5488b2fa23bd60557073e80cf1435e22ffadf37ed52bafdec2e3db928ed298
+Description: CC1 MCU firmware and gated flashing services
+ Kalico bed, toolhead, and Canvas firmware with Katapult deployers and
+ OpenCentauri-board update services.
+
+Package: cosmos-mcu-flasher
+Architecture: arm64
+Version: 0.1.0+nightly.24.gitcc679e1e226e~trixie1
+Priority: optional
+Section: electronics
+Source: mcu-flasher
+Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
+Installed-Size: 654
+Depends: libc6 (>= 2.34), libgcc-s1 (>= 4.2), libudev1 (>= 183)
+Filename: ./cosmos-mcu-flasher_0.1.0+nightly.24.gitcc679e1e226e~trixie1_arm64.deb
+Size: 243056
+MD5sum: 2850941b41ad15baf6c185d525df7172
+SHA1: 2667af2489d7ee915baf361ebbf85b7fa6f29651
+SHA256: 23f00fdcd4f310027b748ad6b853d08c7c6ba82b7678184c32353d20a69f152b
+SHA512: 2895bd80c5bd4c1c3a3356583faaf524ae3da196e50111876798585993d1db4a9f91e8b5ef7e7428bc01e31c5bae0aa379a7735db63924e7177d948cc5df5e3d
+Description: OpenCentauri MCU bootloader flashing tool
+ Rust utility for flashing firmware through Elegoo MCU bootloaders.
+
+Package: cosmos-moonraker
+Architecture: all
+Version: 0.11.0+nightly.24.gitcc679e1e226e~trixie1
+Priority: optional
+Section: misc
+Source: moonraker
+Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
+Installed-Size: 1529
+Depends: python3, python3-tornado, python3-serial, python3-serial-asyncio, python3-pil, python3-streaming-form-data, python3-distro, python3-inotify-simple, python3-libnacl, python3-paho-mqtt, python3-zeroconf, python3-preprocess-cancellation, python3-jinja2, python3-dbus-fast, python3-apprise, python3-ldap3, python3-periphery, python3-importlib-metadata, python3-zipp, python3-smart-open, python3-msgspec, python3-uvloop, python3-aiofiles, curl, cosmos-klipper, cosmos-config, cosmos-addon, cosmos-fluidd
+Filename: ./cosmos-moonraker_0.11.0+nightly.24.gitcc679e1e226e~trixie1_all.deb
+Size: 238284
+MD5sum: 3e5e6e9535bdad7752de10c380095e54
+SHA1: 25d59c8b68c378fdd9a2a0c5a84c50f0844e90fe
+SHA256: a5c2e56fdcd5848248118cdcffc15a480b0594069c60a3c6243c2a92dbbd3701
+SHA512: 3aa678f3319f57253b7b096d3920a72af63bf365e5e0627af225b974bbb05907c5f6eb7fadc0f705f6607eb2f66d86f9484e2dafa83886ba839c4e0a91a3e0e5
+Description: Moonraker API server with OpenCentauri patches
+
+Package: cosmos-tmc-autotune
+Architecture: all
+Version: 0.1+nightly.24.gitcc679e1e226e~trixie1
+Priority: optional
+Section: misc
+Source: tmc-autotune
+Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
+Installed-Size: 80
+Depends: cosmos-klipper, python3
+Filename: ./cosmos-tmc-autotune_0.1+nightly.24.gitcc679e1e226e~trixie1_all.deb
+Size: 15244
+MD5sum: 72e869862717fa87d6450451de3c0d8f
+SHA1: 885a9fe0ccfdcdbebf46ae728b74b256dc305468
+SHA256: e2c9aa5ba6008295a4ad279fcca49d9bd187faa558227ed6b19fbe86adf0e6ad
+SHA512: 2b7022f019dc46d59acf65ed4ee44a03dfb2bdda32dac4561bc2d736efd05e3a3f331d82f02ee598797cd348bf20b2c0ea84b7686df99aa4a11313e997ef2c03
+Description: TMC stepper driver autotuning extra
+ TMC stepper driver autotuning Klipper extra and motor database, pinned
+ from the selected OpenCentauri Cosmos checkout. This package does not
+ modify active printer settings or enable autotuning automatically.
+
+Package: cosmos-ustreamer-dbgsym
+Architecture: arm64
+Version: 6.55+nightly.24.gitcc679e1e226e~trixie1
+Auto-Built-Package: debug-symbols
+Priority: optional
+Section: debug
+Source: ustreamer
+Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
+Installed-Size: 839
+Depends: cosmos-ustreamer (= 6.55+nightly.24.gitcc679e1e226e~trixie1)
+Filename: ./cosmos-ustreamer-dbgsym_6.55+nightly.24.gitcc679e1e226e~trixie1_arm64.deb
+Size: 420580
+MD5sum: fa845eb1db4993d97e6fb4be0237a0da
+SHA1: a426ec3e76c3a6ea17ff6aa40eda7da1e3197845
+SHA256: 5049262e80880a2c25c9aa4c554af593bb731ed8f835422d98c3deddc0e273a0
+SHA512: 8e27c94cf31e1afe2f88571640498d97ccd4aaf52daad11dba76c7aa0a9120b53282981d5002a8c9c0cdf4bdff0e44f792850ad825277d89e432936f8d3058d8
+Description: debug symbols for cosmos-ustreamer
+Build-Ids: 77d13d5ec94a75f95041b87adb03817461be551d
+
+Package: cosmos-ustreamer
+Architecture: arm64
+Version: 6.55+nightly.24.gitcc679e1e226e~trixie1
+Priority: optional
+Section: video
+Source: ustreamer
+Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
+Installed-Size: 469
+Depends: libbsd0 (>= 0.6.0), libc6 (>= 2.38), libevent-2.1-7t64 (>= 2.1.8-stable), libevent-pthreads-2.1-7t64 (>= 2.1.8-stable), libjpeg62-turbo (>= 1.3.1), libsystemd0, cosmos-config
+Filename: ./cosmos-ustreamer_6.55+nightly.24.gitcc679e1e226e~trixie1_arm64.deb
+Size: 113212
+MD5sum: 5be2b007ee2551be973bb27ebc7b0719
+SHA1: 8e3a31c8b7a292d070a3ae4ff742694cf52b4959
+SHA256: 0ac671fc5a167e451787e7fd97fbd88bf73cdf5aca7e32e7ae8d26c9a2944043
+SHA512: afe5c6c266f0994c110bf27c986584ade95293a9fe6a36f9335bc5c1ee8dbdcda9f1a9166da359c84d556a390aa1166765500a8d7c30febf00fbe63045d68a35
+Description: uStreamer MJPEG-HTTP camera streamer
+ Lightweight MJPEG streamer for the OpenCentauri printer camera.
+
+Package: cosmos
+Architecture: all
+Version: 26.10.1+nightly.24.gitcc679e1e226e~trixie1
+Priority: optional
+Section: metapackages
+Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
+Installed-Size: 7
+Depends: cosmos-klipper, cosmos-afc, cosmos-tmc-autotune, cosmos-grumpyscreen, cosmos-moonraker, cosmos-fluidd, cosmos-mainsail, cosmos-ustreamer, cosmos-mcu-flasher, cosmos-flashtool, cosmos-mcu-flash, cosmos-config-cb2
+Filename: ./cosmos_26.10.1+nightly.24.gitcc679e1e226e~trixie1_all.deb
+Size: 1284
+MD5sum: 755c68c4c509d319de8e7686e1a32d04
+SHA1: 2780cfe7ba46557e97a7a482719cb0b3cf473405
+SHA256: ecfd187c460f7453354c9cf23e3735f28903c8d63fa7260ae20819b580fb76ed
+SHA512: aa2d361829394db07b4b2f2c0d84c24cd962d5afce9880f341532298bc577d040184aae1705ecdff0a9a3fea35a6166ef48c3151193d91918cbf9b3490e69272
+Description: OpenCentauri Cosmos printer stack
+ Metapackage for Kalico (packaged as klipper), AFC, TMC Autotune,
+ GrumpyScreen, Moonraker, Fluidd, Mainsail, uStreamer, and the MCU
+ flashing utilities.
+
+Package: python3-apprise
+Architecture: all
+Version: 1.13.0-1
+Priority: optional
+Section: python
+Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
+Installed-Size: 5097
+Depends: python3:any, python3-requests, python3-requests-oauthlib, python3-yaml, python3-click, python3-markdown, python3-certifi
+Filename: ./python3-apprise_1.13.0-1_all.deb
+Size: 1016284
+MD5sum: c9e8c3572a90d2c1dcf38f607492bf6a
+SHA1: 257d716ff51d4512a38fc7b0342cc7bbccd2af78
+SHA256: 3eff5c5b13ec70236add56e2aa4d41e78aae2fb39e7dfaf25219dd3516c5ca8c
+SHA512: 3c0e327bbd9eb0cfcfaae5c105e810a2c7284b84c16f176f3f5fa6438c43b299e687ac321d06af57557f9aed80e7f71b3aa7c2a11ab3d3f50614a009e20c3c9e
+Description: Multi-platform notification library for Python 3
+ Notification library required by Moonraker.
+
+Package: python3-inotify-simple
+Architecture: all
+Version: 2.0.1-1
+Priority: optional
+Section: python
+Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
+Installed-Size: 23
+Depends: python3:any
+Filename: ./python3-inotify-simple_2.0.1-1_all.deb
+Size: 5084
+MD5sum: 6726264d7b884f5e7fc0bc5a23e9cb9b
+SHA1: 645cc037f8e33d182ca2e3ad3f001fde026bba03
+SHA256: 0a57eb8a7fc1eeef17de116975d66df610278fcba2f669253704ef546d6987d8
+SHA512: 687d62c43c524a828d311f057a94d5ea0bd7fb86514339def283f7297c999c5614b59d4d4b07ea0efda0ecf7c902897e8f72021d17254dc4d41621292934100d
+Description: Simple inotify bindings for Python 3
+ A straightforward Python 3 wrapper around Linux inotify.
+
+Package: python3-preprocess-cancellation
+Architecture: all
+Version: 0.2.1-1
+Priority: optional
+Section: python
+Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
+Installed-Size: 29
+Depends: python3:any
+Filename: ./python3-preprocess-cancellation_0.2.1-1_all.deb
+Size: 5420
+MD5sum: 816d1965f6af0002b2876dea81bdd1e5
+SHA1: 8a88b960237059fca261e6e59a9e99131b3d93b4
+SHA256: 062a767b455f3715c62b7d66cd0f83829cc06d8a8c79f5a80c3af3c6708a9341
+SHA512: 7f64de07969ae058e95913603c5cb0eb2119e3e19000e2606eec64d118dd87ff7ca91a8589be02154c80d2e5cda9df84416f8134a106ace9db6ad98114a0a288
+Description: Cancellation helpers for Python asynchronous code
+ Provides cancellation preprocessing helpers used by Moonraker.
+
+Package: python3-streaming-form-data-dbgsym
+Architecture: arm64
+Version: 2.1.0-1
+Auto-Built-Package: debug-symbols
+Priority: optional
+Section: debug
+Source: python3-streaming-form-data
+Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
+Installed-Size: 410
+Depends: python3-streaming-form-data (= 2.1.0-1)
+Filename: ./python3-streaming-form-data-dbgsym_2.1.0-1_arm64.deb
+Size: 375344
+MD5sum: eb8667dba7988ba598222360de6835e3
+SHA1: a0f998d825cee3fee02e37dbd42995035cd3d2e7
+SHA256: 1817386a5d55413b0901aa850a32b58af9a3bad00a6ea8f73921fe73975440f7
+SHA512: e0a32a430668169a3a1b5dab156e4cec0575944d1e2281a3a5e9396891f6f28d5ef8a5b6b0df6980623b6ebfe7c368c8c9a5bb4453bccd9698c02d40e8ac3e2b
+Description: debug symbols for python3-streaming-form-data
+Build-Ids: 4aa01f3cb6166789f0635d26536df251a4762424
+
+Package: python3-streaming-form-data
+Architecture: arm64
+Version: 2.1.0-1
+Priority: optional
+Section: python
+Maintainer: OpenCentauri Project <noreply@opencentauri.github.io>
+Installed-Size: 1436
+Depends: python3 (<< 3.14), python3 (>= 3.13~), python3-aiofiles, python3-smart-open, python3:any, libc6 (>= 2.17)
+Filename: ./python3-streaming-form-data_2.1.0-1_arm64.deb
+Size: 161984
+MD5sum: f92e63667aed1437bb19c1332032657e
+SHA1: 03339b5fb4f4cc1c243fa3d564e1928faef77d35
+SHA256: dcd540fac571cc6bfcd2c7092abca5851d4327f16c41887573f727a3e5c28725
+SHA512: e0368855c18afd368d9bf66f1b4033da94bc1a0a266944f95cfc4829d5c99d82e698e7c04ba1c1681a1eac90a78c746b61346b227eda6f796db3d50d82c4d533
+Description: Streaming multipart/form-data parser for Python 3
+ Native streaming multipart parser used by Moonraker.
+
