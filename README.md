@@ -272,6 +272,33 @@ pointing at `/dev/sim-*` after stopping the corresponding service.
 
 GitHub Actions polls `OpenCentauri/cosmos` `main` daily and also runs on `workflow_dispatch` and pushes to this repository. A publish is skipped only when both the recorded Cosmos SHA and a fingerprint of the packaging inputs are unchanged.
 
+## CI sanity checks
+
+Every nightly/release workflow invocation runs source-only checks before deciding whether a package build is needed. From the repository root:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-sanity.py source
+```
+
+When packages are built, the builder runs the complete Python suite against that build's selected Cosmos/Kalico sources and extracted simulator dictionaries, then audits the actual DEB payloads. A missing input, empty suite, failed test, or skipped test fails the build.
+
+Before APT staging, a fresh offline container runs the configuration/remove/purge harness against those DEBs. This checks stale-ucf printer.cfg recovery, native settings generation, module presence/syntax, and owned-file cleanup while preserving user-data sentinels. It never runs on the host or a printer. A failed check prevents staging and publication.
+
+To rerun only the lifecycle checks on an existing complete `out/` build:
+
+```bash
+docker run --rm --pull never --network none \
+  -v "$PWD:/src:ro" \
+  -e COSMOS_TEST_CONTAINER=1 \
+  -e DEBIAN_FRONTEND=noninteractive \
+  -w /src oc-board-cosmos-builder:local \
+  bash /src/tests/test-cosmos-config-container.sh
+```
+
+Use the same builder image as the package build. Never invoke the lifecycle script directly on a host: it writes/removes files under `/etc`, `/usr`, `/var/lib/ucf`, and the resource directories inside its disposable container.
+
+No-change polls run source checks only. These gates do not validate actual firmware flashing, physical hardware, printer readiness, full Moonraker startup, or a clean APT install/autoremove transaction.
+
 ## Build caches and offline rebuilds
 
 Local builds persist compiler caches, pinned sources, download archives, and Cargo inputs under `~/.cache/oc-board-cosmos` by default. Set `CACHE_DIR` to override this location. GitHub restores the compiler/download/Cargo caches before building and saves a new snapshot only after a successful build.
