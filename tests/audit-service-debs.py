@@ -63,6 +63,8 @@ assert '/usr/share/doc/klipper/examples/kalico-mcu-sim-all.cfg' in klipper
 assert '/usr/lib/systemd/system/kalico-mcu-sim@.service' in klipper
 assert '/usr/share/kalico-mcu-sim/daemon.py' in klipper
 assert '/usr/share/kalico-mcu-sim/protocol.py' in klipper
+assert '/usr/share/kalico-mcu-sim/tmc.py' in klipper
+assert '/usr/share/kalico-mcu-sim/loadcell.py' in klipper
 for board in ('main', 'hotend', 'bed', 'canvas'):
     assert f'/usr/share/kalico-mcu-sim/dicts/{board}.dict' in klipper
 assert 'canvas_rfid.py' in klipper

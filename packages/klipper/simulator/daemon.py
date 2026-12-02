@@ -28,7 +28,7 @@ class PtyDaemon:
     def write_all(self, data):
         assert self.master is not None
         view = memoryview(data)
-        while view:
+        while view and not self.stop:
             try:
                 count = os.write(self.master, view)
                 view = view[count:]
@@ -54,6 +54,8 @@ class PtyDaemon:
         print(f'{self.board}: {self.path} -> {self.slave_name}', flush=True)
         selector = selectors.DefaultSelector()
         selector.register(self.master, selectors.EVENT_READ)
+        # Without a reader, writes should return EIO rather than fill a held slave.
+        os.close(slave)
         try:
             while not self.stop:
                 for key, mask in selector.select(0.1):
@@ -77,7 +79,6 @@ class PtyDaemon:
         finally:
             selector.close()
             os.close(self.master)
-            os.close(slave)
             if (self.path.is_symlink()
                     and os.readlink(self.path) == self.slave_name):
                 self.path.unlink()

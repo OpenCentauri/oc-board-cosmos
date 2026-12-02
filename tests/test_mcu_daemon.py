@@ -8,9 +8,11 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 DAEMON = ROOT / 'packages/klipper/simulator/daemon.py'
+sys.path.insert(0, str(DAEMON.parent))
 BOARDS = ('main', 'hotend', 'bed', 'canvas')
 
 
@@ -64,6 +66,28 @@ class DaemonTests(unittest.TestCase):
             if messages:
                 return messages
         self.fail('no complete non-ACK response from daemon')
+
+    def test_stop_interrupts_a_full_serial_write_buffer(self):
+        spec = importlib.util.spec_from_file_location('kalico_sim_daemon', DAEMON)
+        assert spec is not None and spec.loader is not None
+        assert self.dict_dir is not None
+        daemon_module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(daemon_module)
+        daemon = daemon_module.PtyDaemon(
+            'bed', Path(self.dict_dir) / 'bed.dict', '/unused-test-link')
+        daemon.master = 7
+        attempts = []
+
+        def full_buffer(fd, data):
+            if attempts:
+                raise AssertionError('write loop ignored the stop request')
+            attempts.append(fd)
+            daemon.stop = True
+            raise BlockingIOError()
+
+        with mock.patch.object(daemon_module.os, 'write', side_effect=full_buffer):
+            daemon.write_all(b'pending telemetry')
+        self.assertEqual(attempts, [7])
 
     def test_reopen_with_active_adc(self):
         dict_dir = self.dict_dir
@@ -159,6 +183,14 @@ class DaemonTests(unittest.TestCase):
                     message = local.parser.parse(response[:length])
                     self.assertEqual(message['#name'], 'identify_response')
                     self.assertEqual(message['data'], local.identify_data[:40])
+                    command = local.parser.create_command('stepper_get_position oid=255')
+                    os.write(fd, self.protocol.encode_frame(local.parser, 0x11, command))
+                    time.sleep(.05)
+                    self.assertIsNone(process.poll(), 'unknown OID killed the daemon')
+                    command = local.parser.create_command('get_clock')
+                    os.write(fd, self.protocol.encode_frame(local.parser, 0x12, command))
+                    messages = self.read_messages(fd, local.parser)
+                    self.assertTrue(any(item['#name'] == 'clock' for item in messages))
                 finally:
                     if fd is not None:
                         os.close(fd)

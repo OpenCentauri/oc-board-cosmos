@@ -151,6 +151,8 @@ class McuSimulatorTests(unittest.TestCase):
         self.assertIn('kalico-mcu-sim@.service', rules)
         self.assertIn('simulator/daemon.py', rules)
         self.assertIn('simulator/protocol.py', rules)
+        self.assertIn('simulator/tmc.py', rules)
+        self.assertIn('simulator/loadcell.py', rules)
         self.assertIn('--no-enable --no-start', rules)
         self.assertIn(f'serial: {DEFAULT_SERIAL}', EXAMPLE.read_text())
         all_example = ALL_EXAMPLE.read_text()

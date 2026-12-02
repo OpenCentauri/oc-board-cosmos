@@ -53,14 +53,34 @@ selected Cosmos recipe lists `msgspec` and `uvloop`.
 
 ## Install
 
+Choose **one** channel. Both examples use the same source-list file, so running the
+other replaces the selected channel. Do not enable both feeds at once.
+
+### Release
+
+The release feed contains eligible published Cosmos releases. It remains empty
+until the first eligible release has been built; use nightly while no release
+index is available. See [APT channels](CHANNELS.md) for the publication rules.
+
 ```bash
-echo 'deb [trusted=yes] https://opencentauri.github.io/oc-board-cosmos/trixie/arm64 ./' \
+echo 'deb [trusted=yes arch=arm64] https://opencentauri.github.io/oc-board-cosmos/release/trixie/arm64/ ./' \
   | sudo tee /etc/apt/sources.list.d/oc-board-cosmos.list
 sudo apt update
 sudo apt install cosmos
 ```
 
-The archive is unsigned for now. `trusted=yes` is required.
+### Nightly
+
+The nightly feed tracks Cosmos `main`.
+
+```bash
+echo 'deb [trusted=yes arch=arm64] https://opencentauri.github.io/oc-board-cosmos/nightly/trixie/arm64/ ./' \
+  | sudo tee /etc/apt/sources.list.d/oc-board-cosmos.list
+sudo apt update
+sudo apt install cosmos
+```
+
+The archives are unsigned for now. `trusted=yes` is required.
 
 Normal removal preserves configuration, generated files, and logs while removing auto-installed dependencies that are no longer needed:
 
@@ -117,10 +137,17 @@ let Klippy/Moonraker exercise serial framing, firmware identification, real per-
 Kalico command dictionaries, configuration, reconnects, and deterministic ADC test
 telemetry without MCUs attached.
 
-They **do not emulate physical hardware**: no heaters, motion, TMC registers, SPI
-sensors, load cells, or Canvas filament/RFID behavior. Unsupported commands that
-require a response fail explicitly. Keep real heaters and motion disabled; reaching
-`ready` proves protocol/configuration compatibility, not a safe or printable machine.
+The idle model returns synthetic normal values: about 25°C for 100k thermistors,
+35°C for STM32 temperature sensors, TMC2209 register readback with no faults,
+open endstops, zero fan RPM, filament present, and Canvas detection absent. It also
+provides LIS2DW identity/configuration readback and unloaded HX711S bulk samples
+at the production configuration's 71000-count per-channel tare.
+
+These **do not emulate physical hardware**: heating, motion, homing, accelerometer
+captures, load-cell force/filter dynamics, and Canvas filament/RFID behavior are not
+modeled. Other unsupported response-producing commands fail explicitly. Keep real
+heaters and motion disabled; reaching `ready` proves protocol/configuration
+compatibility, not a safe or printable machine.
 
 The fixed endpoints and firmware identities are:
 
@@ -195,9 +222,10 @@ is_non_critical: true
 ```
 
 `restart_method: command` is required for simulated firmware restart support.
-Secondary MCUs are marked non-critical so Klippy can still start when an optional
-simulator is absent; check the logs below to confirm every requested MCU actually
-connected. The bed baud rate matches the real bed-board configuration.
+Secondary MCUs are marked non-critical, but this does not guarantee startup when
+a board required by the production configuration is absent. Start every MCU that
+your configuration uses and check the logs below to confirm each one connected.
+The bed baud rate matches the real bed-board configuration.
 
 The packaged standalone examples are also available for inspection:
 
@@ -228,8 +256,7 @@ Wait until the JSON contains both:
 "klippy_state": "ready"
 ```
 
-Because secondary MCUs are non-critical, also confirm that Klippy configured all
-requested boards:
+Even if Klippy reports `ready`, confirm that it configured all requested boards:
 
 ```bash
 sudo grep -E "Loaded MCU|Configured MCU" /board-resource/klippy.log | tail -n 20

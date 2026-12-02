@@ -47,6 +47,8 @@ override_dh_auto_install:
 	install -D -m 0644 debian/klipper.service debian/cosmos-klipper/usr/lib/systemd/system/klipper.service
 	install -D -m 0644 debian/kalico-mcu-sim.cfg debian/cosmos-klipper/usr/share/doc/klipper/examples/kalico-mcu-sim.cfg
 	install -D -m 0644 simulator/protocol.py debian/cosmos-klipper/usr/share/kalico-mcu-sim/protocol.py
+	install -D -m 0644 simulator/tmc.py debian/cosmos-klipper/usr/share/kalico-mcu-sim/tmc.py
+	install -D -m 0644 simulator/loadcell.py debian/cosmos-klipper/usr/share/kalico-mcu-sim/loadcell.py
 	install -D -m 0755 simulator/daemon.py debian/cosmos-klipper/usr/share/kalico-mcu-sim/daemon.py
 	install -D -m 0644 debian/kalico-mcu-sim@.service debian/cosmos-klipper/usr/lib/systemd/system/kalico-mcu-sim@.service
 	install -D -m 0644 debian/kalico-mcu-sim-all.cfg debian/cosmos-klipper/usr/share/doc/klipper/examples/kalico-mcu-sim-all.cfg
