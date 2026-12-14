@@ -77,6 +77,34 @@ class CiSanityTests(unittest.TestCase):
         )
         self.assertNotIn('python3 -m unittest tests.test_oc_board_built', inside)
 
+    def test_pages_retries_deployment_without_reuploading_or_hiding_failure(self):
+        workflow = (ROOT / '.github/workflows/pages.yml').read_text()
+        blocks = {
+            block.splitlines()[0]: block
+            for block in workflow.split('      - name: ')[1:]
+        }
+        deploy = blocks['Deploy GitHub Pages']
+        wait = blocks['Wait for Pages artifact visibility before retrying']
+        retry = blocks['Retry GitHub Pages deployment']
+        action = 'uses: actions/deploy-pages@v5.0.1'
+        condition = "if: steps.deployment.outcome == 'failure'"
+        self.assertIn('id: deployment\n', deploy)
+        self.assertIn('continue-on-error: true', deploy)
+        self.assertIn(action, deploy)
+        self.assertIn(condition, wait)
+        self.assertIn('run: sleep 60', wait)
+        self.assertIn(condition, retry)
+        self.assertIn('id: deployment_retry\n', retry)
+        self.assertIn(action, retry)
+        self.assertNotIn('continue-on-error', retry)
+        self.assertEqual(workflow.count('uses: actions/upload-pages-artifact@'), 1)
+        self.assertLess(workflow.index(deploy), workflow.index(wait))
+        self.assertLess(workflow.index(wait), workflow.index(retry))
+        self.assertIn(
+            'url: ${{ steps.deployment.outputs.page_url || '
+            'steps.deployment_retry.outputs.page_url }}', workflow,
+        )
+
     def test_fingerprint_includes_test_inputs_but_not_bytecode(self):
         path = ROOT / 'scripts/select-channel.py'
         tree = ast.parse(path.read_text())
